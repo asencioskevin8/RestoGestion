@@ -9,6 +9,9 @@
 -- Conserva precios, categorías y cantidades de productos ya registrados.
 
 SET NAMES utf8mb4;
+-- Hibernate/MySQL 8 puede crear tablas con utf8mb4_0900_ai_ci.
+-- Las comparaciones usan una collation explícita común para admitir también
+-- tablas creadas con utf8mb4_unicode_ci, sin alterar su estructura.
 
 DROP TEMPORARY TABLE IF EXISTS carta_cevicheria_carga;
 CREATE TEMPORARY TABLE carta_cevicheria_carga (
@@ -85,7 +88,8 @@ SELECT DISTINCT x.categoria, x.orden_menu, b'1'
 FROM carta_cevicheria_carga x
 WHERE NOT EXISTS (
     SELECT 1 FROM categorias c
-    WHERE LOWER(TRIM(c.nombre_categoria)) = LOWER(x.categoria)
+    WHERE LOWER(TRIM(c.nombre_categoria)) COLLATE utf8mb4_unicode_ci
+        = LOWER(x.categoria) COLLATE utf8mb4_unicode_ci
 );
 
 INSERT INTO productos
@@ -95,12 +99,15 @@ INSERT INTO productos
 SELECT c.id_categoria, x.nombre, x.descripcion, x.precio,
        0.00, 5.00, b'1', b'0', NOW(), NOW()
 FROM carta_cevicheria_carga x
-JOIN categorias c ON LOWER(TRIM(c.nombre_categoria)) = LOWER(x.categoria)
+JOIN categorias c ON LOWER(TRIM(c.nombre_categoria)) COLLATE utf8mb4_unicode_ci
+    = LOWER(x.categoria) COLLATE utf8mb4_unicode_ci
 WHERE NOT EXISTS (
     SELECT 1 FROM productos p
-    WHERE LOWER(TRIM(p.nombre_producto)) = LOWER(x.nombre)
+    WHERE LOWER(TRIM(p.nombre_producto)) COLLATE utf8mb4_unicode_ci
+        = LOWER(x.nombre) COLLATE utf8mb4_unicode_ci
        OR (x.nombre_anterior IS NOT NULL
-           AND LOWER(TRIM(p.nombre_producto)) = LOWER(x.nombre_anterior))
+           AND LOWER(TRIM(p.nombre_producto)) COLLATE utf8mb4_unicode_ci
+               = LOWER(x.nombre_anterior) COLLATE utf8mb4_unicode_ci)
 );
 
 COMMIT;
@@ -110,9 +117,11 @@ COMMIT;
 SELECT c.nombre_categoria AS categoria, p.nombre_producto,
        p.precio_unitario, p.stock_actual, p.disponible
 FROM carta_cevicheria_carga x
-JOIN productos p ON LOWER(TRIM(p.nombre_producto)) = LOWER(x.nombre)
+JOIN productos p ON LOWER(TRIM(p.nombre_producto)) COLLATE utf8mb4_unicode_ci
+    = LOWER(x.nombre) COLLATE utf8mb4_unicode_ci
     OR (x.nombre_anterior IS NOT NULL
-        AND LOWER(TRIM(p.nombre_producto)) = LOWER(x.nombre_anterior))
+        AND LOWER(TRIM(p.nombre_producto)) COLLATE utf8mb4_unicode_ci
+            = LOWER(x.nombre_anterior) COLLATE utf8mb4_unicode_ci)
 JOIN categorias c ON c.id_categoria = p.id_categoria
 ORDER BY x.orden_menu, x.nombre;
 

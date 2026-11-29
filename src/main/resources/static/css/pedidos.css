@@ -1,0 +1,47 @@
+:root {
+  --pedido-ink: #21312c;
+  --pedido-muted: #77837d;
+  --pedido-line: #e1e8e2;
+  --pedido-green: #34765a;
+  --pedido-green-soft: #eaf4ed;
+}
+
+.pedido-page { min-width: 320px; color: var(--pedido-ink); background: #f5f7f4; }
+.pedido-shell { max-width: 980px; overflow: hidden; border: 1px solid var(--pedido-line); border-radius: 16px; background: #fff; box-shadow: 0 14px 36px rgba(29, 55, 40, .08); }
+.pedido-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 28px 32px 24px; border-bottom: 1px solid var(--pedido-line); }
+.pedido-eyebrow { color: var(--pedido-green); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.pedido-header h1 { margin: 6px 0 4px; font-size: 29px; font-weight: 750; letter-spacing: -.7px; }
+.mesa-badge { min-width: 132px; padding: 11px 14px; border: 1px solid #cfe2d5; border-radius: 11px; color: var(--pedido-green); background: var(--pedido-green-soft); text-align: center; }
+.mesa-badge-label { display: block; margin-bottom: 1px; color: var(--pedido-muted); font-size: 10px; text-transform: uppercase; }
+.mesa-badge strong { display: block; font-size: 21px; }
+.mesa-badge span:last-child { font-size: 10px; font-weight: 700; }
+.pedido-section { padding: 25px 32px 0; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 15px; }
+.section-heading h2 { margin: 0; font-size: 17px; }
+.section-heading p { margin: 4px 0 0; color: var(--pedido-muted); font-size: 12px; }
+.item-comanda { display: grid; grid-template-columns: 28px minmax(0, 1fr) 36px; gap: 13px; align-items: end; padding: 17px 15px; margin-bottom: 11px; border: 1px solid var(--pedido-line); border-radius: 12px; background: #fcfdfc; }
+.item-number { display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 4px; border-radius: 50%; color: var(--pedido-green); background: var(--pedido-green-soft); font-size: 12px; font-weight: 750; }
+.item-fields { min-width: 0; }
+.form-label { margin-bottom: 6px; font-size: 12px; font-weight: 650; }
+.form-label span { color: var(--pedido-muted); font-weight: 400; }
+.form-select, .form-control { min-height: 42px; border-color: #dbe4dd; border-radius: 8px; }
+.form-select:focus, .form-control:focus { border-color: #81b293; box-shadow: 0 0 0 .2rem rgba(52, 118, 90, .13); }
+.availability-note { display: block; margin-top: 5px; color: var(--pedido-green); font-size: 10px; }
+.remove-item { width: 36px; height: 36px; padding: 0; margin-bottom: 3px; }
+.pedido-notes { padding-top: 17px; }
+.pedido-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 25px; padding: 18px 32px; border-top: 1px solid var(--pedido-line); background: #fbfcfb; }
+.order-summary { display: flex; align-items: center; gap: 20px; color: var(--pedido-muted); font-size: 12px; }
+.summary-total { color: var(--pedido-green); font-size: 18px; }
+.form-actions { display: flex; gap: 9px; }
+.form-actions .btn { min-height: 42px; padding-inline: 17px; border-radius: 8px; }
+
+@media (max-width: 640px) {
+  .pedido-header, .pedido-section { padding-inline: 18px; }
+  .pedido-header { flex-direction: column; }
+  .mesa-badge { width: 100%; }
+  .section-heading, .pedido-footer { align-items: stretch; flex-direction: column; }
+  .section-heading .btn, .form-actions .btn { width: 100%; }
+  .item-comanda { grid-template-columns: 28px minmax(0, 1fr) 36px; padding: 13px 10px; }
+  .pedido-footer { padding: 17px 18px; }
+  .form-actions { flex-direction: column-reverse; }
+}
