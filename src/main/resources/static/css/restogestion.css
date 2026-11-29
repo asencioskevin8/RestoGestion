@@ -294,7 +294,9 @@ body.dark-mode .theme-toggle:hover { color: #d7e2e3; background: #2a3033; }
   .nav { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
   .nav-button { flex: 0 0 auto; width: auto; padding: 8px 10px; font-size: 11px; }
   .nav-icon { width: auto; }
-  .topbar { height: 55px; padding: 0 15px; }
+  .topbar { height: auto; min-height: 55px; padding: 10px 15px; flex-wrap: wrap; }
+  .workspace > .topbar .top-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .workspace > .topbar .top-actions .button { min-height: 40px; }
   .today { display: none; }
   .theme-toggle span { display: none; }
   main { padding: 22px 15px 32px; }
@@ -305,6 +307,7 @@ body.dark-mode .theme-toggle:hover { color: #d7e2e3; background: #2a3033; }
   .kitchen-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
+  .sidebar .nav { flex-wrap: wrap; overflow-x: visible; }
   .metrics { gap: 8px; }
   .metric { min-height: 90px; padding: 12px; }
   .metric-value { font-size: 20px; }

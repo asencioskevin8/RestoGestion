@@ -69,6 +69,10 @@
 .form-actions .button { text-decoration: none; }
 
 @media (max-width: 640px) {
-  .mesas-nav { display: none; }
+  .topbar { height: auto; flex-wrap: wrap; align-items: stretch; padding: 12px 15px; gap: 10px; }
+  .brand-inline { width: 100%; }
+  .mesas-nav { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+  .mesas-nav a, .mesas-nav form { flex: 1 1 auto; }
+  .mesas-nav a, .mesas-nav form .button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; }
   .accion-fila { flex-wrap: wrap; }
 }
