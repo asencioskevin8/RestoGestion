@@ -35,6 +35,46 @@ Sistema web para la gestión integral de restaurantes.
    *(Crea la base de datos `restogestion` con 10 tablas y seeders de prueba).*
 
 
+### Scripts de base de datos
+
+El detalle del orden de ejecución y de las reglas para evitar conflictos está
+en `database/README.md`.
+
+Para una base nueva ejecuta `database/restogestion.sql` una sola vez. Es un
+script de reconstrucción y elimina las tablas existentes; no lo ejecutes sobre
+una base con datos reales.
+
+### Carta completa de la cevichería (base existente)
+
+El archivo `database/carta_completa_cevicheria.sql` añade 27 productos en
+8 categorías: Ceviches, Entradas, Arroces, Frituras, Especiales, Combinados,
+Adicionales y Bebidas. Incluye nombres, descripciones y precios de la carta
+acordada, sin imágenes ni cambios en las pantallas.
+
+Selecciona primero la base de datos de la aplicación (`railway` en el
+despliegue actual) y ejecuta el contenido del archivo en el cliente MySQL:
+
+```sql
+USE railway;
+-- Pegar aquí el contenido de database/carta_completa_cevicheria.sql.
+```
+
+Si usas MySQL desde una computadora con el repositorio, también puedes ejecutar
+`SOURCE C:/MarcosWeb/RestoGestion/database/carta_completa_cevicheria.sql;`
+después de seleccionar la base. Esa ruta local no existe en la consola de Railway.
+
+El script puede repetirse: omite nombres ya registrados (incluye las equivalencias
+`Ceviche Clásico` y `Leche de Tigre`) y conserva sus precios, categorías y stock.
+Los nuevos productos comienzan con stock 0, stock mínimo 5 y disponibilidad
+desactivada. Carga las cantidades reales desde Inventario. Las presentaciones
+personal, familiar, dúo y trío tienen stock propio por producto; este archivo
+no configura descuentos compartidos entre combinados y platos individuales.
+
+El script termina mostrando el catálogo cargado para verificarlo. Subirlo a
+GitHub no lo ejecuta automáticamente en la base de datos. Para una base existente,
+utiliza este archivo; `restogestion.sql` es para inicialización y borra tablas.
+`seed_cevicheria.sql` queda retirado y no debe ejecutarse.
+
 ### 2. Configuración en `application.properties`
 Abre `src/main/resources/application.properties` y verifica la contraseña de tu MySQL:
 ```properties

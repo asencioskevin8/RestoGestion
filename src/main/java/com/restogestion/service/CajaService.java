@@ -194,7 +194,9 @@ public class CajaService {
                 throw new IllegalArgumentException("El saldo físico final no puede ser negativo");
             }
             sesion.setFechaCierre(LocalDateTime.now());
-            sesion.setSaldoFinalFisico(saldoFinalFisico);
+            // Si el cierre no informa efectivo contado, se usa el saldo esperado
+            // también como valor persistido para que el arqueo quede completo.
+            sesion.setSaldoFinalFisico(saldoCierre);
             sesion.setEstado("CERRADA");
 
             BigDecimal descuadre = saldoCierre.subtract(esperado);
