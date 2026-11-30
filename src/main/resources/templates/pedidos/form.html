@@ -58,9 +58,9 @@
                   <select class="form-select product-select" id="producto-1" name="productoId" required>
                     <option value="">Selecciona un plato disponible</option>
                     <option th:each="producto : ${productos}"
-                            th:if="${producto.disponible and producto.categoria != null}"
+                            th:if="${producto.categoria != null}"
                             th:value="${producto.idProducto}"
-                            th:attr="data-category=${producto.categoria.idCategoria},data-price=${producto.precioUnitario}"
+                            th:attr="data-category=${producto.categoria.idCategoria},data-price=${producto.precioUnitario},data-available=${producto.disponible}"
                             th:text="${producto.nombreProducto + ' · S/ ' + producto.precioUnitario}">Plato</option>
                   </select>
                   <small class="availability-note"><i class="bi bi-check-circle me-1"></i>Disponible para venta</small>
@@ -113,7 +113,9 @@
     const productos = fila.querySelectorAll('.product-select option[data-category]');
     const seleccionado = fila.querySelector('.product-select').value;
     productos.forEach(opcion => {
-      opcion.hidden = Boolean(categoria) && opcion.dataset.category !== categoria;
+      const disponible = opcion.dataset.available === 'true';
+      const fueraDeCategoria = Boolean(categoria) && opcion.dataset.category !== categoria;
+      opcion.hidden = !disponible || fueraDeCategoria;
     });
     if (seleccionado) {
       const opcion = fila.querySelector(`.product-select option[value="${seleccionado}"]`);

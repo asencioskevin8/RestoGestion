@@ -78,7 +78,7 @@
     const order = new Map();
     const customerCart = new Map();
     let activeView = 'dashboard';
-    let category = 'Fondos';
+    let category = '';
     let selectedTable = 'M01';
     let customerTable = 'M02';
     let customerNote = '';
@@ -94,7 +94,7 @@
 
     const main = document.getElementById('main');
     const money = n => `S/ ${Number(n || 0).toFixed(2)}`;
-    const categories = ['Entradas', 'Fondos', 'Bebidas', 'Postres'];
+    let categories = [];
 
     function applyTheme(theme) {
       const dark = theme === 'dark';
@@ -130,9 +130,10 @@
       if (syncInProgress) return false;
       syncInProgress = true;
       try {
-        const [resMesas, resProds, resTickets, resCaja, resReportes, resUsuarios, resRoles] = await Promise.all([
+        const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles] = await Promise.all([
           fetch('/api/mesas'),
           fetch('/api/productos'),
+          fetch('/api/categorias'),
           fetch('/api/cocina/tickets'),
           fetch('/api/caja/resumen'),
           fetch('/api/reportes'),
@@ -174,6 +175,17 @@
           }));
         }
 
+        if (resCategorias.ok) {
+          const rawCategorias = await resCategorias.json();
+          categories = rawCategorias
+            .map(c => c.nombreCategoria)
+            .filter(Boolean);
+
+          if (!categories.includes(category)) {
+            category = categories[0] || '';
+          }
+        }
+
         if (resTickets.ok) {
           tickets = await resTickets.json();
         }
@@ -192,7 +204,7 @@
         if (resRoles.ok) roles = await resRoles.json();
 
         renderCurrentView();
-        return [resMesas, resProds, resTickets, resCaja, resReportes, resUsuarios, resRoles].every(response => response.ok);
+        return [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles].every(response => response.ok);
       } catch (err) {
         console.warn('Conectando a Spring Boot...', err);
         renderCurrentView();
