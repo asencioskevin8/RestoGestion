@@ -75,14 +75,22 @@ GitHub no lo ejecuta automáticamente en la base de datos. Para una base existen
 utiliza este archivo; `restogestion.sql` es para inicialización y borra tablas.
 `seed_cevicheria.sql` queda retirado y no debe ejecutarse.
 
-### 2. Configuración en `application.properties`
-Abre `src/main/resources/application.properties` y verifica la contraseña de tu MySQL:
-```properties
-spring.datasource.username=root
-spring.datasource.password=root
+### 2. Configuración mediante variables de entorno
+La aplicación no incluye contraseñas ni secretos JWT por defecto. Configura las variables
+antes de iniciar Spring Boot. Puedes tomar `.env.example` como referencia:
+
+```powershell
+$env:MYSQLHOST = "localhost"
+$env:MYSQLPORT = "3306"
+$env:MYSQLDATABASE = "restogestion"
+$env:MYSQLUSER = "resto_app"
+$env:MYSQLPASSWORD = "tu-contraseña-local"
+$env:JWT_SECRET = "tu-clave-base64-de-al-menos-256-bits"
+$env:JWT_EXPIRATION_MS = "3600000"
 ```
 
-Si la contraseña de MySQL es diferente, reemplaza `root` por la contraseña configurada en tu instalación local.
+En Railway, configura estas mismas variables en **Variables**. `JWT_SECRET` debe ser
+una clave Base64 de al menos 256 bits; no la subas al repositorio ni la compartas.
 
 ### 3. Ejecutar la Aplicación
 * **Desde VS Code:** Presiona `F5` o haz clic en *"Run"* sobre `RestoGestionApplication.java`.
