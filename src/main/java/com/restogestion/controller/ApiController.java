@@ -56,8 +56,22 @@ public class ApiController {
     // MESAS
     // ----------------------------------------------------------
     @GetMapping("/mesas")
-    public List<Mesa> getMesas() {
-        return mesaRepository.findAllByOrderByNumeroMesaAsc();
+    public List<Map<String, Object>> getMesas() {
+        List<String> estadosActivos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
+        return mesaRepository.findAllByOrderByNumeroMesaAsc().stream().map(mesa -> {
+            Map<String, Object> resumen = new LinkedHashMap<>();
+            resumen.put("idMesa", mesa.getIdMesa());
+            resumen.put("numeroMesa", mesa.getNumeroMesa());
+            resumen.put("capacidad", mesa.getCapacidad());
+            resumen.put("estado", mesa.getEstado());
+            resumen.put("comensalesActuales", mesa.getComensalesActuales());
+            resumen.put("fechaApertura", mesa.getFechaApertura());
+            resumen.put("totalPedido", pedidoRepository
+                    .findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosActivos)
+                    .map(Pedido::getTotalCalculado)
+                    .orElse(null));
+            return resumen;
+        }).toList();
     }
 
     @PutMapping("/mesas/{id}/estado")
@@ -186,9 +200,6 @@ public class ApiController {
         mesa.setEstado("OCUPADA");
         if (mesa.getFechaApertura() == null) {
             mesa.setFechaApertura(LocalDateTime.now());
-        }
-        if (mesa.getComensalesActuales() == 0) {
-            mesa.setComensalesActuales(2);
         }
         mesaRepository.save(mesa);
 

@@ -73,7 +73,7 @@
     let products = [];
     let tables = [];
     let tickets = [];
-    let cashSummary = { totalRecaudado: 0, transacciones: 0, efectivo: 0, tarjeta: 0, billeteras: 0, montoInicial: 200, idSesion: null };
+    let cashSummary = { totalRecaudado: 0, transacciones: 0, efectivo: 0, tarjeta: 0, billeteras: 0, montoInicial: 0, idSesion: null };
 
     const order = new Map();
     const customerCart = new Map();
@@ -159,7 +159,7 @@
               people: m.comensalesActuales || 0,
               capacity: m.capacidad,
               time: m.fechaApertura ? 'Activa' : (m.estado === 'LIMPIEZA' ? 'Por limpiar' : 'Disponible'),
-              total: m.estado === 'OCUPADA' || m.estado === 'CUENTA' ? 68.00 : null
+              total: m.totalPedido == null ? null : Number(m.totalPedido)
             };
           });
         }
@@ -855,8 +855,8 @@
           </div>
           <p style="margin-top:10px;">Las ventas se asocian a la sesión de caja abierta. Al cerrar turno se calcula el descuadre con el saldo físico contado.</p>
           <div class="table-info">
-            <span>Monto inicial en caja: <strong>${money(cashSummary.montoInicial || 200)}</strong></span>
-            <span>Total en gaveta esperado: <strong>${money(Number(cashSummary.montoInicial || 200) + efec)}</strong></span>
+            <span>Monto inicial en caja: <strong>${money(cashSummary.montoInicial ?? 0)}</strong></span>
+            <span>Total en gaveta esperado: <strong>${money(Number(cashSummary.montoInicial ?? 0) + efec)}</strong></span>
           </div>
         </section>`;
     }
@@ -869,7 +869,11 @@
       if (!table) return;
       billingTable = table;
 
-      const totalCalculado = table.total || 68.00;
+      const totalCalculado = table.total;
+      if (totalCalculado == null) {
+        notify('No existe un pedido activo para cobrar en esta mesa.');
+        return;
+      }
       const subtotal = (totalCalculado / 1.18).toFixed(2);
       const igv = (totalCalculado - subtotal).toFixed(2);
 
@@ -1008,7 +1012,7 @@
     // ----------------------------------------------------------
     function openArqueoModal() {
       const efec = Number(cashSummary.efectivo || 0);
-      const inicial = Number(cashSummary.montoInicial || 200);
+      const inicial = Number(cashSummary.montoInicial ?? 0);
       const esperado = inicial + efec;
 
       const modalHtml = `
