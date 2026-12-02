@@ -23,6 +23,7 @@ class ProductoServiceTest {
     private Producto producto;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void preparar() {
         repository = mock(ProductoRepository.class);
         service = new ProductoService();

@@ -89,6 +89,8 @@
     let usersLoadError = '';
     let roles = [];
     let reportMethod = 'TODOS';
+    let reportDesde = '';
+    let reportHasta = '';
     let syncInProgress = false;
     let realtimeTimer;
 
@@ -698,6 +700,7 @@
       const rows = (reportData.cobros || []).filter(row => reportMethod === 'TODOS' || row.metodo === reportMethod);
       const methods = ['TODOS', 'EFECTIVO', 'TARJETA', 'YAPE', 'PLIN'];
       return `${heading('Análisis · Reportes', 'Reportes y auditoría', 'Consulta el rendimiento del negocio desde la misma experiencia administrativa.', `<button class="button" onclick="refreshReports()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>`)}
+        <section class="panel report-panel" style="margin-bottom:18px"><div class="panel-body"><div class="toolbar report-toolbar"><span class="toolbar-label">Periodo:</span><label>Desde <input class="input" type="date" id="reportDesde" value="${reportDesde}"></label><label>Hasta <input class="input" type="date" id="reportHasta" value="${reportHasta}"></label><button class="button primary" onclick="applyReportDates()">Aplicar filtros</button><button class="button" onclick="clearReportDates()">Limpiar</button></div></div></section>
         <section class="metrics report-metrics">
           <article class="metric"><div><div class="metric-label">Total vendido</div><div class="metric-value">${money(reportData.total)}</div><div class="metric-note">Cobros registrados</div></div><span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span></article>
           <article class="metric"><div><div class="metric-label">Efectivo</div><div class="metric-value">${money(reportData.efectivo)}</div><div class="metric-note">Ingresos en efectivo</div></div><span class="metric-icon"><i class="bi bi-cash"></i></span></article>
@@ -712,7 +715,8 @@
               ${rows.length ? rows.map(row => `<tr><td>${formatDate(row.fecha)}</td><td><strong>${escapeHtml(row.comprobante)}</strong></td><td>${row.pedido ?? '—'}</td><td><span class="badge ${row.metodo === 'EFECTIVO' ? 'green' : row.metodo === 'TARJETA' ? 'blue' : 'gold'}">${escapeHtml(row.metodo)}</span></td><td><strong>${money(row.total)}</strong></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay cobros registrados.</td></tr>'}
             </tbody></table></div>
           </div>
-        </section>`;
+        </section>
+        <section class="grid-2" style="margin-top:18px"><article class="panel"><div class="panel-head"><div><div class="panel-title">Platos más vendidos</div><div class="section-note">Unidades vendidas en el periodo</div></div></div><div class="panel-body"><div class="table-scroll"><table class="inventory-table"><thead><tr><th>Plato</th><th>Unidades</th></tr></thead><tbody>${(reportData.productosMasVendidos || []).map(item => `<tr><td><strong>${escapeHtml(item.producto)}</strong></td><td>${item.unidades}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Sin ventas en el periodo.</td></tr>'}</tbody></table></div></div></article><article class="panel"><div class="panel-head"><div><div class="panel-title">Ventas por categoría</div><div class="section-note">Importe acumulado</div></div></div><div class="panel-body"><div class="table-scroll"><table class="inventory-table"><thead><tr><th>Categoría</th><th>Total</th></tr></thead><tbody>${(reportData.porCategoria || []).map(item => `<tr><td><strong>${escapeHtml(item.categoria)}</strong></td><td>${money(item.total)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Sin ventas en el periodo.</td></tr>'}</tbody></table></div></div></article></section>`;
     }
 
     // ----------------------------------------------------------
@@ -751,9 +755,26 @@
 
     function setReportMethod(method) { reportMethod = method; renderCurrentView(); }
 
+    function applyReportDates() {
+      reportDesde = document.getElementById('reportDesde')?.value || '';
+      reportHasta = document.getElementById('reportHasta')?.value || '';
+      refreshReports();
+    }
+
+    function clearReportDates() {
+      reportDesde = '';
+      reportHasta = '';
+      refreshReports();
+    }
+
     async function refreshReports() {
       try {
-        const response = await fetch('/api/reportes');
+        const params = new URLSearchParams();
+        if (reportDesde && reportHasta) {
+          params.set('desde', reportDesde);
+          params.set('hasta', reportHasta);
+        }
+        const response = await fetch(`/api/reportes${params.toString() ? `?${params}` : ''}`);
         if (!response.ok) throw new Error('No se pudo consultar reportes');
         reportData = await response.json();
         renderCurrentView();
