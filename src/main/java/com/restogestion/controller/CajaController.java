@@ -38,7 +38,12 @@ public class CajaController {
 
     @GetMapping
     public String resumen(Model model) {
-        List<Mesa> mesas = mesaRepository.findByEstado("CUENTA");
+        // Se filtra sobre la misma lista que utiliza el mapa del salón para
+        // mantener ambos módulos sincronizados aunque la consulta derivada
+        // de JPA no devuelva el ENUM CUENTA en alguna instancia desplegada.
+        List<Mesa> mesas = mesaRepository.findAllByOrderByNumeroMesaAsc().stream()
+                .filter(mesa -> "CUENTA".equalsIgnoreCase(mesa.getEstado()))
+                .toList();
         List<String> estadosActivos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
         Map<Long, Pedido> pedidosPorMesa = new HashMap<>();
         for (Mesa mesa : mesas) {
