@@ -68,7 +68,7 @@ public class ReporteController {
         return acumulado.entrySet().stream()
                 .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
                 .limit(10)
-                .map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
+                .<Map<String, Object>>map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
                 .toList();
     }
 
@@ -84,7 +84,7 @@ public class ReporteController {
         }
         return acumulado.entrySet().stream()
                 .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
-                .map(entry -> Map.of("categoria", entry.getKey(), "total", entry.getValue()))
+                .<Map<String, Object>>map(entry -> Map.of("categoria", entry.getKey(), "total", entry.getValue()))
                 .toList();
     }
 
