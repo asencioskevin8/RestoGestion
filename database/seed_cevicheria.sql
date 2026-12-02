@@ -1,8 +1,0 @@
--- SCRIPT RETIRADO. NO EJECUTAR.
---
--- Este archivo se conserva por compatibilidad con referencias antiguas del
--- proyecto, pero no contiene DML intencionalmente. El catálogo vigente de
--- cevichería está centralizado en carta_completa_cevicheria.sql.
---
--- Motivo: este seed cargaba otra carta con nombres, precios y stock distintos
--- y podía generar resultados diferentes según el orden de ejecución.

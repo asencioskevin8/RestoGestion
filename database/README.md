@@ -1,46 +1,33 @@
 # Scripts de base de datos
 
-## Flujo recomendado
+## Instalación limpia
 
-### Instalación limpia
+Ejecutar los scripts en este orden sobre una base nueva:
 
-Ejecutar una sola vez `restogestion.sql`. Este script crea la base, las 10
-tablas, índices, restricciones, datos demo y la vista `vista_carta`. Es un
-script de reconstrucción: elimina las tablas existentes antes de crearlas, por
-lo que no debe ejecutarse sobre una base con datos reales.
+1. `restogestion.sql`: crea la base, las 10 tablas, restricciones, índices,
+roles, usuarios, métodos de pago, mesas, sesión demo y la vista `vista_carta`.
+2. `carta_completa_cevicheria.sql`: crea las 8 categorías oficiales y los 27
+productos de la carta con stock inicial cero.
 
-### Catálogo de cevichería en una base existente
+Desde MySQL se pueden ejecutar así:
 
-Ejecutar únicamente `carta_completa_cevicheria.sql`. La carga es idempotente
-por nombre normalizado, no elimina datos y conserva stock, disponibilidad y
-precios de productos existentes. Las nuevas presentaciones se crean con stock
-cero y no disponibles hasta confirmar el inventario.
+```bash
+mysql --default-character-set=utf8mb4 -uroot -p < restogestion.sql
+mysql --default-character-set=utf8mb4 -uroot -p < carta_completa_cevicheria.sql
+```
 
-### Corrección de codificación
+`restogestion.sql` reconstruye la base y elimina tablas existentes. No debe
+ejecutarse sobre una base con datos reales.
 
-`corregir_textos_cevicheria.sql` es una migración puntual para bases antiguas
-que contienen textos como `CevicherÃ­a`. Ejecutarla solo si esos valores aún
-existen.
+Estos dos archivos son los únicos scripts SQL incluidos en la entrega final.
 
-## Script retirado
+## Reglas de ejecución
 
-`seed_cevicheria.sql` se conserva por compatibilidad con referencias antiguas,
-pero ya no debe ejecutarse: cargaba un catálogo diferente al de la carta
-vigente y podía producir nombres, precios y stock distintos según el orden.
+- Ejecutar primero `restogestion.sql`.
+- Ejecutar después `carta_completa_cevicheria.sql`.
+- Usar `--default-character-set=utf8mb4` al trabajar desde MySQL.
+- Registrar el stock real desde el módulo Inventario.
+- No ejecutar scripts de migración sobre la instalación limpia.
 
-## Reglas para futuras cargas
-
-- No usar `DROP TABLE` en scripts de datos o migraciones.
-- No asumir IDs fijos de categorías, roles, usuarios o productos.
-- Usar `INSERT ... SELECT ... WHERE NOT EXISTS` o claves únicas para cargas repetibles.
-- Mantener nombres y precios del catálogo en un solo script fuente.
-- Toda modificación estructural debe ser una migración versionada y revisada con las entidades JPA.
-
-## Estado de migraciones
-
-Actualmente el proyecto usa scripts SQL controlados manualmente y `ddl-auto=update`
-para facilitar la demostración universitaria. No se deben agregar cambios
-estructurales directamente a `restogestion.sql` sin actualizar también las
-entidades JPA y documentar la modificación. Para un entorno real, el siguiente
-paso recomendado es incorporar Flyway con archivos `V__descripcion.sql`,
-manteniendo `restogestion.sql` únicamente para instalaciones limpias.
+La entrega universitaria utiliza una instalación limpia y no incluye
+correcciones históricas, simulaciones ni scripts de datos anteriores.

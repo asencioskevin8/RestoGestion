@@ -227,13 +227,6 @@ INSERT INTO usuarios (id_rol, nombre_completo, username, password_hash, estado) 
     (4, 'Piero Paucar', 'mesero1', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
     (4, 'Andriv Lavado', 'mesero2', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO');
 
--- Categorías
-INSERT INTO categorias (nombre_categoria, orden_menu) VALUES
-    ('Entradas', 1),
-    ('Fondos', 2),
-    ('Bebidas', 3),
-    ('Postres', 4);
-
 -- Métodos de Pago
 INSERT INTO metodos_pago (nombre_metodo, requiere_vuelto) VALUES
     ('EFECTIVO', TRUE),
@@ -252,28 +245,7 @@ INSERT INTO mesas (numero_mesa, capacidad, estado, comensales_actuales) VALUES
     ('M07', 2, 'OCUPADA', 2),
     ('M08', 4, 'LIBRE', 0);
 
--- Catálogo de 16 Platos y Bebidas
-INSERT INTO productos (id_categoria, nombre_producto, descripcion, precio_unitario, stock_actual, stock_minimo) VALUES
-    -- Entradas
-    (1, 'Tequeños con Guacamole', '6 tequeños crocantes rellenos de queso con guacamole', 8.50, 20, 5),
-    (1, 'Ceviche Clásico', 'Pescado del día con choclo, camote y canchita', 18.00, 12, 4),
-    (1, 'Anticuchos de Corazón', '2 palitos con papas doradas y salsa de ají rocoto', 14.00, 15, 5),
-    (1, 'Papa a la Huancaína', 'Papas sancochadas bañadas en crema huancaína tradicional', 10.00, 18, 5),
-    -- Fondos
-    (2, '1/4 Pollo a la Brasa', 'Pierna o pecho con papas fritas y ensalada clásica', 22.00, 30, 8),
-    (2, 'Lomo Saltado', 'Trozos de lomo fino salteados al wok con arroz y papas', 28.00, 20, 5),
-    (2, 'Ají de Gallina', 'Pechuga deshilachada en crema de ají amarillo con arroz', 24.00, 15, 4),
-    (2, 'Arroz Chaufa de Pollo', 'Arroz frito al estilo chifa con trozos de pollo y cebolla china', 16.00, 25, 5),
-    -- Bebidas
-    (3, 'Jarra Chicha Morada (1L)', 'Preparada con maíz morado, piña, manzana y canela', 12.00, 40, 10),
-    (3, 'Inca Kola 500ml', 'Gaseosa clásica de sabor nacional helada', 5.00, 60, 15),
-    (3, 'Agua Mineral 625ml', 'Agua sin gas San Mateo', 3.50, 80, 20),
-    (3, 'Jarra Limonada Frozzen (1L)', 'Refrescante limonada frappeada', 8.00, 35, 10),
-    -- Postres
-    (4, 'Suspiro a la Limeña', 'Dulce tradicional con merengue al oporto y canela', 9.00, 10, 3),
-    (4, 'Porción de Picarones', '4 picarones bañados en miel de chancaca con higos', 7.50, 14, 4),
-    (4, 'Torta de Chocolate', 'Bizcocho húmedo relleno de fudge artesanal', 11.00, 8, 3),
-    (4, 'Crema Volteada', 'Clásica crema horneada con caramelo dorado', 8.50, 12, 3);
+-- El catálogo oficial se crea en carta_completa_cevicheria.sql.
 
 -- Sesión de Caja Abierta de Prueba
 INSERT INTO sesiones_caja (id_usuario_cajero, monto_inicial, total_ventas, estado) VALUES
