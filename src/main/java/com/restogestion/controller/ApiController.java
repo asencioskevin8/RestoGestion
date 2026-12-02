@@ -3,10 +3,10 @@ package com.restogestion.controller;
 import com.restogestion.entity.*;
 import com.restogestion.repository.*;
 import com.restogestion.service.CajaService;
+import com.restogestion.service.CocinaService;
 import com.restogestion.service.MesaService;
+import com.restogestion.service.PedidoService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,34 +21,34 @@ public class ApiController {
     private final MesaRepository mesaRepository;
     private final MesaService mesaService;
     private final CajaService cajaService;
+    private final CocinaService cocinaService;
+    private final PedidoService pedidoService;
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final PedidoRepository pedidoRepository;
     private final SesionCajaRepository sesionCajaRepository;
     private final ComprobantePagoRepository comprobantePagoRepository;
-    private final MetodoPagoRepository metodoPagoRepository;
-    private final UsuarioRepository usuarioRepository;
 
     public ApiController(MesaRepository mesaRepository,
                          MesaService mesaService,
                          CajaService cajaService,
+                         CocinaService cocinaService,
+                         PedidoService pedidoService,
                          ProductoRepository productoRepository,
                          CategoriaRepository categoriaRepository,
                          PedidoRepository pedidoRepository,
                          SesionCajaRepository sesionCajaRepository,
-                         ComprobantePagoRepository comprobantePagoRepository,
-                         MetodoPagoRepository metodoPagoRepository,
-                         UsuarioRepository usuarioRepository) {
+                         ComprobantePagoRepository comprobantePagoRepository) {
         this.mesaRepository = mesaRepository;
         this.mesaService = mesaService;
         this.cajaService = cajaService;
+        this.cocinaService = cocinaService;
+        this.pedidoService = pedidoService;
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.pedidoRepository = pedidoRepository;
         this.sesionCajaRepository = sesionCajaRepository;
         this.comprobantePagoRepository = comprobantePagoRepository;
-        this.metodoPagoRepository = metodoPagoRepository;
-        this.usuarioRepository = usuarioRepository;
     }
 
     // ----------------------------------------------------------
@@ -130,7 +130,6 @@ public class ApiController {
     }
 
     @PostMapping("/pedidos")
-    @Transactional
     public ResponseEntity<?> crearPedido(@RequestBody PedidoRequest req) {
         if (req == null || req.numeroMesa == null || req.numeroMesa.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "La mesa es obligatoria"));
@@ -138,76 +137,23 @@ public class ApiController {
         if (req.items == null || req.items.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "La comanda debe contener al menos un producto"));
         }
-        Mesa mesa = mesaRepository.findByNumeroMesa(req.numeroMesa).orElse(null);
-        if (mesa == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Mesa no encontrada: " + req.numeroMesa));
+        try {
+            List<PedidoService.DetalleItemDTO> items = req.items.stream()
+                    .map(item -> item == null ? null
+                            : new PedidoService.DetalleItemDTO(item.idProducto, item.cantidad, item.notas))
+                    .toList();
+            Pedido pedido = pedidoService.registrarComanda(
+                    req.numeroMesa, req.origen, req.observaciones, items);
+
+            return ResponseEntity.ok(Map.of(
+                    "idPedido", pedido.getIdPedido(),
+                    "total", pedido.getTotalCalculado(),
+                    "estado", pedido.getEstadoPedido(),
+                    "mensaje", "Pedido enviado a cocina con éxito"
+            ));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
-
-        Usuario mesero = usuarioActual();
-
-        Pedido pedido = new Pedido();
-        pedido.setMesa(mesa);
-        pedido.setUsuarioMesero(mesero);
-        pedido.setOrigen(req.origen != null ? req.origen : "SALON");
-        pedido.setEstadoPedido("PENDIENTE");
-        pedido.setObservaciones(req.observaciones);
-
-        BigDecimal total = BigDecimal.ZERO;
-
-        for (PedidoRequest.ItemRequest item : req.items) {
-            if (item == null || item.idProducto == null || item.cantidad == null
-                    || item.cantidad.compareTo(BigDecimal.ZERO) <= 0) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Cada producto debe tener una cantidad mayor a cero"));
-            }
-            Producto prod = productoRepository.findById(item.idProducto).orElse(null);
-            if (prod == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Producto no encontrado: " + item.idProducto));
-            }
-
-            if (!Boolean.TRUE.equals(prod.getDisponible())) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Producto no disponible: " + prod.getNombreProducto()));
-            }
-
-            // Validar y descontar stock
-            if (Boolean.TRUE.equals(prod.getControlaStock())) {
-                if (prod.getStockActual().compareTo(item.cantidad) < 0) {
-                    return ResponseEntity.badRequest().body(Map.of("error", "Stock insuficiente para: " + prod.getNombreProducto()));
-                }
-                prod.setStockActual(prod.getStockActual().subtract(item.cantidad));
-                if (prod.getStockActual().compareTo(BigDecimal.ZERO) <= 0) {
-                    prod.setDisponible(false);
-                }
-                productoRepository.save(prod);
-            }
-
-            DetallePedido detalle = new DetallePedido();
-            detalle.setProducto(prod);
-            detalle.setCantidad(item.cantidad);
-            detalle.setPrecioUnitario(prod.getPrecioUnitario());
-            detalle.setSubtotal(prod.getPrecioUnitario().multiply(item.cantidad));
-            detalle.setObservaciones(item.notas);
-            detalle.setEstadoCocina("PENDIENTE");
-
-            pedido.addDetalle(detalle);
-            total = total.add(detalle.getSubtotal());
-        }
-
-        pedido.setTotalCalculado(total);
-        pedidoRepository.save(pedido);
-
-        // Actualizar estado de la mesa a OCUPADA
-        mesa.setEstado("OCUPADA");
-        if (mesa.getFechaApertura() == null) {
-            mesa.setFechaApertura(LocalDateTime.now());
-        }
-        mesaRepository.save(mesa);
-
-        return ResponseEntity.ok(Map.of(
-            "idPedido", pedido.getIdPedido(),
-            "total", total,
-            "estado", pedido.getEstadoPedido(),
-            "mensaje", "Pedido enviado a cocina con éxito"
-        ));
     }
 
     // ----------------------------------------------------------
@@ -238,28 +184,17 @@ public class ApiController {
     }
 
     @PutMapping("/cocina/pedidos/{id}/avanzar")
-    @Transactional
     public ResponseEntity<?> avanzarPedidoCocina(@PathVariable Long id) {
-        return pedidoRepository.findById(id).map(p -> {
-            if ("PENDIENTE".equalsIgnoreCase(p.getEstadoPedido())) {
-                p.setEstadoPedido("EN_PREPARACION");
-                for (DetallePedido d : p.getDetalles()) {
-                    d.setEstadoCocina("EN_PREPARACION");
-                }
-            } else if ("EN_PREPARACION".equalsIgnoreCase(p.getEstadoPedido())) {
-                p.setEstadoPedido("LISTO");
-                for (DetallePedido d : p.getDetalles()) {
-                    d.setEstadoCocina("LISTO");
-                }
-            } else {
-                p.setEstadoPedido("ENTREGADO");
-                for (DetallePedido d : p.getDetalles()) {
-                    d.setEstadoCocina("ENTREGADO");
-                }
-            }
-            pedidoRepository.save(p);
-            return ResponseEntity.ok(Map.of("idPedido", p.getIdPedido(), "nuevoEstado", p.getEstadoPedido()));
-        }).orElse(ResponseEntity.notFound().build());
+        try {
+            Pedido pedido = cocinaService.avanzarEstadoPedido(id);
+            return ResponseEntity.ok(Map.of(
+                    "idPedido", pedido.getIdPedido(),
+                    "nuevoEstado", pedido.getEstadoPedido()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     // ----------------------------------------------------------
@@ -282,109 +217,25 @@ public class ApiController {
     }
 
     @PostMapping("/caja/cobrar")
-    @Transactional
     public ResponseEntity<?> procesarCobro(@RequestBody CobroRequest req) {
-        Mesa mesa = mesaRepository.findByNumeroMesa(req.numeroMesa).orElse(null);
-        if (mesa == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Mesa no encontrada"));
+        if (req == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Los datos del cobro son obligatorios"));
         }
-
-        // Buscar pedido activo de la mesa
-        List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
-        Pedido pedido = pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
-                .orElse(null);
-
-        if (pedido == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "No hay pedido activo para cobrar en la mesa " + req.numeroMesa));
+        try {
+            ComprobantePago comprobante = cajaService.registrarCobro(
+                    req.numeroMesa, req.tipoComprobante, req.metodoPago,
+                    req.tipoDocumentoCliente, req.numeroDocumentoCliente,
+                    req.nombreCliente, req.direccionCliente, req.montoRecibido);
+            return ResponseEntity.ok(Map.of(
+                    "idComprobante", comprobante.getIdComprobante(),
+                    "comprobante", comprobante.getSerie() + "-" + String.format("%06d", comprobante.getNumero()),
+                    "total", comprobante.getImporteTotal(),
+                    "vuelto", comprobante.getVueltoEntregado(),
+                    "mensaje", "Cobro registrado exitosamente. Mesa en estado Limpieza."
+            ));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
-        if (comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isPresent()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El pedido ya tiene un comprobante registrado"));
-        }
-
-        SesionCaja sesion = sesionCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTA")
-                .orElse(null);
-        if (sesion == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "No hay una sesión de caja abierta"));
-        }
-
-        if (req.metodoPago == null || req.metodoPago.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El método de pago es obligatorio"));
-        }
-        MetodoPago metodo = metodoPagoRepository.findByNombreMetodo(req.metodoPago.toUpperCase())
-                .orElse(null);
-        if (metodo == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Método de pago no válido: " + req.metodoPago));
-        }
-
-       BigDecimal total = pedido.getTotalCalculado();
-
-        // Factor fiscal estándar aplicable según normativa tributaria vigente (IGV 18%)
-        final BigDecimal FACTOR_IGV = BigDecimal.valueOf(1.18);
-        BigDecimal subtotal = total.divide(FACTOR_IGV, 2, java.math.RoundingMode.HALF_UP);
-        BigDecimal igv = total.subtract(subtotal);
-
-        BigDecimal recibido = req.montoRecibido != null ? req.montoRecibido : total;
-        if (recibido.compareTo(total) < 0) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El monto recibido es menor al total del pedido"));
-        }
-        BigDecimal vuelto = recibido.subtract(total);
-
-        String modalidad = req.tipoComprobante == null ? "" : req.tipoComprobante.trim().toUpperCase();
-        if (!List.of("BOLETA_SIMPLE", "BOLETA_DNI", "FACTURA").contains(modalidad)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Tipo de comprobante no válido"));
-        }
-        if ("BOLETA_DNI".equals(modalidad) && (req.numeroDocumentoCliente == null || !req.numeroDocumentoCliente.matches("\\d{8}"))) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El DNI debe tener 8 dígitos"));
-        }
-        if ("FACTURA".equals(modalidad) && (req.numeroDocumentoCliente == null || !req.numeroDocumentoCliente.matches("\\d{11}"))) {
-            return ResponseEntity.badRequest().body(Map.of("error", "El RUC debe tener 11 dígitos"));
-        }
-        if ("BOLETA_SIMPLE".equals(modalidad)) {
-            req.tipoDocumentoCliente = null;
-            req.numeroDocumentoCliente = null;
-            req.nombreCliente = "Público en general";
-            req.direccionCliente = null;
-        }
-        String tipoPersistido = "FACTURA".equals(modalidad) ? "FACTURA" : "BOLETA";
-        String serie = "FACTURA".equals(tipoPersistido) ? "F001" : "B001";
-        Integer ultimoNumero = comprobantePagoRepository.findUltimoNumeroPorSerie(serie, tipoPersistido);
-        Integer nuevoNumero = ultimoNumero + 1;
-
-        ComprobantePago comprobante = new ComprobantePago();
-        comprobante.setPedido(pedido);
-        comprobante.setSesionCaja(sesion);
-        comprobante.setMetodoPago(metodo);
-        comprobante.setTipoComprobante(tipoPersistido);
-        comprobante.setSerie(serie);
-        comprobante.setNumero(nuevoNumero);
-        comprobante.setSubtotal(subtotal);
-        comprobante.setIgv(igv);
-        comprobante.setImporteTotal(total);
-        comprobante.setMontoRecibido(recibido);
-        comprobante.setVueltoEntregado(vuelto);
-        comprobante.setTipoDocumentoCliente(req.tipoDocumentoCliente);
-        comprobante.setNumeroDocumentoCliente(req.numeroDocumentoCliente);
-        comprobante.setNombreCliente(req.nombreCliente);
-        comprobante.setDireccionCliente(req.direccionCliente);
-        comprobantePagoRepository.save(comprobante);
-
-        // Actualizar sesión de caja
-        sesion.setTotalVentas(sesion.getTotalVentas().add(total));
-        sesionCajaRepository.save(sesion);
-
-        // Liberar mesa a estado LIMPIEZA
-        mesa.setEstado("LIMPIEZA");
-        mesa.setComensalesActuales(0);
-        mesa.setFechaApertura(null);
-        mesaRepository.save(mesa);
-
-        return ResponseEntity.ok(Map.of(
-            "idComprobante", comprobante.getIdComprobante(),
-            "comprobante", serie + "-" + String.format("%06d", nuevoNumero),
-            "total", total,
-            "vuelto", vuelto,
-            "mensaje", "Cobro registrado exitosamente. Mesa en estado Limpieza."
-        ));
     }
 
     @GetMapping("/caja/resumen")
@@ -485,13 +336,4 @@ public class ApiController {
         }
     }
 
-    private Usuario usuarioActual() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()
-                && !"anonymousUser".equals(authentication.getPrincipal())) {
-            return usuarioRepository.findByUsername(authentication.getName())
-                    .orElseThrow(() -> new IllegalStateException("Usuario autenticado no encontrado"));
-        }
-        throw new IllegalStateException("La operación requiere autenticación");
-    }
 }

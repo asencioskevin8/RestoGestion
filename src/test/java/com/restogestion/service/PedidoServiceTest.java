@@ -10,6 +10,9 @@ import com.restogestion.repository.ProductoRepository;
 import com.restogestion.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -50,10 +53,17 @@ class PedidoServiceTest {
         usuario.setUsername("admin");
         when(mesaRepository.findByNumeroMesa("M01")).thenReturn(Optional.of(mesa));
         when(productoRepository.findById(10L)).thenReturn(Optional.of(producto));
-        when(usuarioRepository.findAll()).thenReturn(List.of(usuario));
+        when(usuarioRepository.findByUsername("admin")).thenReturn(Optional.of(usuario));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("admin", null, List.of()));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mesaRepository.save(any(Mesa.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(productoRepository.save(any(Producto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @AfterEach
+    void limpiarAutenticacion() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -78,6 +88,18 @@ class PedidoServiceTest {
 
         assertEquals("Stock insuficiente para: Ceviche Clásico", error.getMessage());
         verify(productoRepository, never()).save(any(Producto.class));
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void registrarComandaRechazaUsuarioNoAutenticado() {
+        SecurityContextHolder.clearContext();
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, () ->
+                service.registrarComanda("M01", "SALON", null,
+                        List.of(new PedidoService.DetalleItemDTO(10L, BigDecimal.ONE, null))));
+
+        assertEquals("La operación requiere autenticación", error.getMessage());
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }
 }
