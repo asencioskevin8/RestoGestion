@@ -9,6 +9,7 @@ import com.restogestion.service.PedidoService;
 import com.restogestion.service.ProductoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -279,13 +280,21 @@ public class ApiController {
 
     @GetMapping("/reportes")
     @Transactional(readOnly = true)
-    public Map<String, Object> getReportes() {
-        List<ComprobantePago> comprobantes = comprobantePagoRepository.findAll();
+    public Map<String, Object> getReportes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        LocalDateTime inicio = desde == null ? null : desde.atStartOfDay();
+        LocalDateTime fin = hasta == null ? null : hasta.plusDays(1).atStartOfDay().minusNanos(1);
+        List<ComprobantePago> comprobantes = inicio == null || fin == null
+                ? comprobantePagoRepository.findAll()
+                : comprobantePagoRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin);
         BigDecimal total = BigDecimal.ZERO;
         BigDecimal efectivo = BigDecimal.ZERO;
         BigDecimal tarjeta = BigDecimal.ZERO;
         BigDecimal billeteras = BigDecimal.ZERO;
         List<Map<String, Object>> cobros = new ArrayList<>();
+        Map<String, BigDecimal> ventasPorCategoria = new HashMap<>();
+        Map<String, BigDecimal> unidadesPorProducto = new HashMap<>();
 
         for (ComprobantePago comprobante : comprobantes) {
             BigDecimal importe = comprobante.getImporteTotal() == null
@@ -307,6 +316,15 @@ public class ApiController {
             fila.put("metodo", metodo);
             fila.put("total", importe);
             cobros.add(fila);
+            if (comprobante.getPedido() != null) {
+                for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
+                    String producto = detalle.getProducto().getNombreProducto();
+                    unidadesPorProducto.merge(producto, detalle.getCantidad(), BigDecimal::add);
+                    String categoria = detalle.getProducto().getCategoria() == null
+                            ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
+                    ventasPorCategoria.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+                }
+            }
         }
 
         cobros.sort(Comparator.comparing(
@@ -320,6 +338,22 @@ public class ApiController {
         respuesta.put("tarjeta", tarjeta);
         respuesta.put("billeteras", billeteras);
         respuesta.put("cobros", cobros);
+        respuesta.put("transacciones", cobros.size());
+        respuesta.put("desde", desde);
+        respuesta.put("hasta", hasta);
+        respuesta.put("porMetodo", List.of(
+                Map.of("metodo", "EFECTIVO", "total", efectivo),
+                Map.of("metodo", "TARJETA", "total", tarjeta),
+                Map.of("metodo", "BILLETERAS", "total", billeteras)));
+        respuesta.put("porCategoria", ventasPorCategoria.entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .map(entry -> Map.of("categoria", entry.getKey(), "total", entry.getValue()))
+                .toList());
+        respuesta.put("productosMasVendidos", unidadesPorProducto.entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .limit(10)
+                .map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
+                .toList());
         return respuesta;
     }
 

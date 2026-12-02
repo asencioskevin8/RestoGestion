@@ -1,14 +1,21 @@
 package com.restogestion.controller;
 
 import com.restogestion.entity.ComprobantePago;
+import com.restogestion.entity.DetallePedido;
 import com.restogestion.repository.ComprobantePagoRepository;
 import com.restogestion.repository.SesionCajaRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 
 @Controller
@@ -23,8 +30,14 @@ public class ReporteController {
     }
 
     @GetMapping
-    public String reportes(Model model) {
-        List<ComprobantePago> comprobantes = comprobanteRepository.findAll();
+    public String reportes(Model model,
+                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        LocalDateTime inicio = desde == null ? null : desde.atStartOfDay();
+        LocalDateTime fin = hasta == null ? null : hasta.plusDays(1).atStartOfDay().minusNanos(1);
+        List<ComprobantePago> comprobantes = inicio == null || fin == null
+                ? comprobanteRepository.findAll()
+                : comprobanteRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin);
         BigDecimal efectivo = sumarPorMetodo(comprobantes, "EFECTIVO");
         BigDecimal tarjeta = sumarPorMetodo(comprobantes, "TARJETA");
         BigDecimal yape = sumarPorMetodo(comprobantes, "YAPE");
@@ -37,7 +50,42 @@ public class ReporteController {
         model.addAttribute("yape", yape);
         model.addAttribute("plin", plin);
         model.addAttribute("total", total);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("productosMasVendidos", productosMasVendidos(comprobantes));
+        model.addAttribute("ventasPorCategoria", ventasPorCategoria(comprobantes));
         return "reportes/index";
+    }
+
+    private List<Map<String, Object>> productosMasVendidos(List<ComprobantePago> comprobantes) {
+        Map<String, BigDecimal> acumulado = new HashMap<>();
+        for (ComprobantePago comprobante : comprobantes) {
+            if (comprobante.getPedido() == null) continue;
+            for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
+                acumulado.merge(detalle.getProducto().getNombreProducto(), detalle.getCantidad(), BigDecimal::add);
+            }
+        }
+        return acumulado.entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .limit(10)
+                .map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
+                .toList();
+    }
+
+    private List<Map<String, Object>> ventasPorCategoria(List<ComprobantePago> comprobantes) {
+        Map<String, BigDecimal> acumulado = new HashMap<>();
+        for (ComprobantePago comprobante : comprobantes) {
+            if (comprobante.getPedido() == null) continue;
+            for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
+                String categoria = detalle.getProducto().getCategoria() == null
+                        ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
+                acumulado.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+            }
+        }
+        return acumulado.entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .map(entry -> Map.of("categoria", entry.getKey(), "total", entry.getValue()))
+                .toList();
     }
 
     private BigDecimal sumarPorMetodo(List<ComprobantePago> comprobantes, String metodo) {

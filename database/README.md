@@ -35,3 +35,12 @@ vigente y podía producir nombres, precios y stock distintos según el orden.
 - Usar `INSERT ... SELECT ... WHERE NOT EXISTS` o claves únicas para cargas repetibles.
 - Mantener nombres y precios del catálogo en un solo script fuente.
 - Toda modificación estructural debe ser una migración versionada y revisada con las entidades JPA.
+
+## Estado de migraciones
+
+Actualmente el proyecto usa scripts SQL controlados manualmente y `ddl-auto=update`
+para facilitar la demostración universitaria. No se deben agregar cambios
+estructurales directamente a `restogestion.sql` sin actualizar también las
+entidades JPA y documentar la modificación. Para un entorno real, el siguiente
+paso recomendado es incorporar Flyway con archivos `V__descripcion.sql`,
+manteniendo `restogestion.sql` únicamente para instalaciones limpias.

@@ -7,11 +7,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public interface ComprobantePagoRepository extends JpaRepository<ComprobantePago, Long> {
     Optional<ComprobantePago> findByPedidoIdPedido(Long idPedido);
     List<ComprobantePago> findBySesionCajaIdSesion(Long idSesion);
+    List<ComprobantePago> findByFechaEmisionBetweenOrderByFechaEmisionDesc(LocalDateTime desde, LocalDateTime hasta);
 
     @Query("SELECT DISTINCT c FROM ComprobantePago c "
             + "JOIN FETCH c.pedido p "
