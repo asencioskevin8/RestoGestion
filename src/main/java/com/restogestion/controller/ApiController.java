@@ -6,6 +6,7 @@ import com.restogestion.service.CajaService;
 import com.restogestion.service.CocinaService;
 import com.restogestion.service.MesaService;
 import com.restogestion.service.PedidoService;
+import com.restogestion.service.ProductoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,7 @@ public class ApiController {
     private final PedidoRepository pedidoRepository;
     private final SesionCajaRepository sesionCajaRepository;
     private final ComprobantePagoRepository comprobantePagoRepository;
+    private final ProductoService productoService;
 
     public ApiController(MesaRepository mesaRepository,
                          MesaService mesaService,
@@ -38,7 +40,8 @@ public class ApiController {
                          CategoriaRepository categoriaRepository,
                          PedidoRepository pedidoRepository,
                          SesionCajaRepository sesionCajaRepository,
-                         ComprobantePagoRepository comprobantePagoRepository) {
+                         ComprobantePagoRepository comprobantePagoRepository,
+                         ProductoService productoService) {
         this.mesaRepository = mesaRepository;
         this.mesaService = mesaService;
         this.cajaService = cajaService;
@@ -49,6 +52,7 @@ public class ApiController {
         this.pedidoRepository = pedidoRepository;
         this.sesionCajaRepository = sesionCajaRepository;
         this.comprobantePagoRepository = comprobantePagoRepository;
+        this.productoService = productoService;
     }
 
     // ----------------------------------------------------------
@@ -100,17 +104,18 @@ public class ApiController {
 
     @PutMapping("/productos/{id}/stock")
     public ResponseEntity<?> adjustStock(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
-        int delta = body.getOrDefault("delta", 0);
-        return productoRepository.findById(id).map(prod -> {
-            BigDecimal nuevoStock = prod.getStockActual().add(BigDecimal.valueOf(delta));
-            if (nuevoStock.compareTo(BigDecimal.ZERO) < 0) {
-                nuevoStock = BigDecimal.ZERO;
+        Integer delta = body == null ? null : body.get("delta");
+        if (delta == null || delta == 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "El ajuste de stock no puede ser cero"));
+        }
+        try {
+            return ResponseEntity.ok(productoService.ajustarStock(id, BigDecimal.valueOf(delta)));
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("Producto no encontrado")) {
+                return ResponseEntity.notFound().build();
             }
-            prod.setStockActual(nuevoStock);
-            prod.setDisponible(nuevoStock.compareTo(BigDecimal.ZERO) > 0);
-            productoRepository.save(prod);
-            return ResponseEntity.ok(prod);
-        }).orElse(ResponseEntity.notFound().build());
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     // ----------------------------------------------------------

@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -43,10 +44,28 @@ class ProductoServiceTest {
 
     @Test
     void actualizarStockNuncaDejaStockNegativo() {
-        service.actualizarStock(1L, 8);
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.actualizarStock(1L, 8));
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(repository).save(captor.capture());
-        assertEquals(BigDecimal.ZERO, captor.getValue().getStockActual());
+        assertEquals("El stock no puede quedar negativo", error.getMessage());
+        verify(repository, never()).save(any(Producto.class));
+    }
+
+    @Test
+    void ajustarStockActualizaDisponibilidad() {
+        Producto actualizado = service.ajustarStock(1L, BigDecimal.valueOf(-5));
+
+        assertEquals(BigDecimal.ZERO, actualizado.getStockActual());
+        assertEquals(false, actualizado.getDisponible());
+        verify(repository).save(producto);
+    }
+
+    @Test
+    void ajustarStockRechazaAjusteCero() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.ajustarStock(1L, BigDecimal.ZERO));
+
+        assertEquals("El ajuste de stock no puede ser cero", error.getMessage());
+        verify(repository, never()).save(any(Producto.class));
     }
 }
