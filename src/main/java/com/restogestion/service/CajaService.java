@@ -134,8 +134,7 @@ public class CajaService {
 
         String tipo = "FACTURA".equals(modalidad) ? "FACTURA" : "BOLETA";
         String serie = "FACTURA".equals(tipo) ? "F001" : "B001";
-        Integer ultimoNumero = comprobantePagoRepository.findUltimoNumeroPorSerie(serie, tipo);
-        Integer nuevoNumero = ultimoNumero + 1;
+        Integer nuevoNumero = siguienteNumero(serie, tipo);
 
         ComprobantePago comprobante = new ComprobantePago();
         comprobante.setPedido(pedido);
@@ -166,6 +165,16 @@ public class CajaService {
         mesaRepository.save(mesa);
 
         return comprobante;
+    }
+
+    /**
+     * Reserva el siguiente número dentro de esta instancia de la aplicación.
+     * La restricción UNIQUE(serie, numero) de la BD sigue siendo la última
+     * barrera contra duplicados si hubiera más de una instancia desplegada.
+     */
+    private synchronized Integer siguienteNumero(String serie, String tipo) {
+        Integer ultimoNumero = comprobantePagoRepository.findUltimoNumeroPorSerie(serie, tipo);
+        return (ultimoNumero == null ? 0 : ultimoNumero) + 1;
     }
 
     private void validarDocumentoCliente(String requerido, String tipo, String numero, String nombre) {
