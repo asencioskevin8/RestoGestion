@@ -71,7 +71,7 @@ public class PedidoController {
         }
         model.addAttribute("mesaSeleccionada", mesa);
         model.addAttribute("productos", productoService.listarTodos());
-        model.addAttribute("categorias", categoriaRepository.findAll());
+        model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
         return "pedidos/form";
     }
 

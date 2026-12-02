@@ -60,7 +60,7 @@
                     <option th:each="producto : ${productos}"
                             th:if="${producto.categoria != null}"
                             th:value="${producto.idProducto}"
-                            th:attr="data-category=${producto.categoria.idCategoria},data-price=${producto.precioUnitario},data-available=${producto.disponible}"
+                            th:attr="data-category=${producto.categoria.idCategoria},data-price=${producto.precioUnitario},data-stock=${producto.stockActual},data-available=${producto.disponible}"
                             th:text="${producto.nombreProducto + ' · S/ ' + producto.precioUnitario}">Plato</option>
                   </select>
                   <small class="availability-note"><i class="bi bi-check-circle me-1"></i>Disponible para venta</small>
@@ -113,7 +113,8 @@
     const productos = fila.querySelectorAll('.product-select option[data-category]');
     const seleccionado = fila.querySelector('.product-select').value;
     productos.forEach(opcion => {
-      const disponible = opcion.dataset.available === 'true';
+      const disponible = opcion.dataset.available === 'true'
+        && Number(opcion.dataset.stock || 0) > 0;
       const fueraDeCategoria = Boolean(categoria) && opcion.dataset.category !== categoria;
       opcion.hidden = !disponible || fueraDeCategoria;
     });

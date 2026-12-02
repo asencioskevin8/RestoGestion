@@ -76,6 +76,7 @@
     let cashSummary = { totalRecaudado: 0, transacciones: 0, efectivo: 0, tarjeta: 0, billeteras: 0, montoInicial: 0, idSesion: null };
 
     const order = new Map();
+    const orderNotes = new Map();
     const customerCart = new Map();
     let activeView = 'dashboard';
     let category = '';
@@ -173,7 +174,8 @@
             name: p.nombreProducto,
             category: p.categoria ? p.categoria.nombreCategoria : 'Fondos',
             price: Number(p.precioUnitario),
-            stock: Number(p.stockActual)
+            stock: Number(p.stockActual),
+            available: p.disponible !== false
           }));
         }
 
@@ -230,7 +232,15 @@
         : 'No se pudieron actualizar todos los datos. Revisa la conexión.');
     }
 
-    const available = product => product.stock - (order.get(product.id) || 0);
+    const available = product => product.available === false
+      ? 0
+      : Math.max(0, product.stock - (order.get(product.id) || 0));
+
+    function categorySummary(name) {
+      const categoryProducts = products.filter(product => product.category === name);
+      const availableProducts = categoryProducts.filter(product => available(product) > 0).length;
+      return `${name} · ${availableProducts}/${categoryProducts.length}`;
+    }
 
     function heading(kicker, title, subtitle, action = '') {
       return `<div class="page-head"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p class="subhead">${subtitle}</p></div>${action}</div>`;
@@ -430,8 +440,13 @@
             <div class="panel-body">
               <div class="toolbar">
                 <span class="toolbar-label">Categoría:</span>
-                ${categories.map(c => `<button class="chip ${category === c ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`).join('')}
+                ${categories.map(c => `<button class="chip ${category === c ? 'active' : ''}" onclick="setCategory('${c}')">${categorySummary(c)}</button>`).join('')}
               </div>
+              ${filtered.length === 0
+                ? '<div class="empty" role="status"><i class="bi bi-inbox" style="font-size:30px;color:var(--muted);opacity:0.5;display:block;margin-bottom:6px;"></i>Esta categoría no tiene productos registrados.</div>'
+                : filtered.every(product => available(product) <= 0)
+                  ? `<div class="empty" role="status"><i class="bi bi-exclamation-circle" style="font-size:30px;color:var(--muted);opacity:0.5;display:block;margin-bottom:6px;"></i>Esta categoría tiene ${filtered.length} producto(s), pero ninguno tiene stock disponible.</div>`
+                  : ''}
               <div class="menu-grid">
                 ${filtered.map(p => { 
                   const left = Math.max(0, available(p)); 
@@ -463,6 +478,7 @@
                       <div>
                         <div class="order-item-name">${p.name}</div>
                         <div class="order-item-meta">${money(p.price)} · ${qty > p.stock ? 'Stock insuficiente' : `${available(p)} en stock`}</div>
+                        <input class="order-note" type="text" maxlength="255" value="${escapeHtml(orderNotes.get(p.id) || '')}" placeholder="Nota: sin cebolla..." onchange="setOrderNote(${p.id}, this.value)">
                       </div>
                       <div class="qty-control">
                         <button onclick="changeQty(${p.id},-1)" aria-label="Quitar uno">−</button>
@@ -1143,7 +1159,7 @@
       const items = [...order.entries()].map(([id, qty]) => ({
         idProducto: id,
         cantidad: qty,
-        notas: ''
+        notas: orderNotes.get(id) || ''
       }));
 
       if (!items.length) return;
@@ -1301,9 +1317,15 @@
       const p = products.find(x => x.id === id); 
       if (!p) return; 
       const next = (order.get(id) || 0) + delta; 
-      if (next <= 0) order.delete(id); 
+      if (next <= 0) { order.delete(id); orderNotes.delete(id); }
       else if (next <= p.stock) order.set(id, next); 
       renderCurrentView(); 
+    }
+
+    function setOrderNote(id, note) {
+      const value = String(note || '').trim();
+      if (value) orderNotes.set(id, value);
+      else orderNotes.delete(id);
     }
 
     function setCustomerTable(val) { customerTable = val; renderCurrentView(); }
