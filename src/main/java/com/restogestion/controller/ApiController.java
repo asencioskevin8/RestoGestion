@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -85,8 +87,7 @@ public class ApiController {
                     .filter(pedido -> mesa.getFechaApertura() == null
                             || pedido.getFechaHora() == null
                             || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
-                    .filter(pedido -> comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty())
-                    .filter(pedido -> !comprobantePagoRepository.existsByPedidosIncluidosIdPedido(pedido.getIdPedido()))
+                    .filter(cajaService::estaPendienteDeCobro)
                     .toList();
             resumen.put("pedidoTomado", !List.of("LIBRE", "RESERVADA", "LIMPIEZA").contains(mesa.getEstado())
                     && !pedidosSesion.isEmpty());
@@ -350,6 +351,19 @@ public class ApiController {
         public Long idPedidoSeleccionado;
     }
 
+    public static class CobroSeparadoRequest {
+        public String numeroMesa;
+        public String tipoComprobante;
+        public String metodoPago;
+        public String tipoDocumentoCliente;
+        public String numeroDocumentoCliente;
+        public String nombreCliente;
+        public String direccionCliente;
+        public BigDecimal montoRecibido;
+        public Integer cantidadCuentas;
+        public List<CajaService.AsignacionDetalle> asignaciones;
+    }
+
     public static class CierreCajaRequest {
         public Long idSesion;
         public BigDecimal saldoFinalFisico;
@@ -373,6 +387,25 @@ public class ApiController {
                     "vuelto", comprobante.getVueltoEntregado(),
                     "mensaje", "Cobro registrado exitosamente. Mesa en estado Limpieza."
             ));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/caja/cobrar-separado")
+    public ResponseEntity<?> procesarCobroSeparado(@RequestBody CobroSeparadoRequest req) {
+        if (req == null) return ResponseEntity.badRequest().body(Map.of("error", "Los datos del cobro son obligatorios"));
+        try {
+            List<ComprobantePago> comprobantes = cajaService.registrarCobrosSeparados(
+                    req.numeroMesa, req.tipoComprobante, req.metodoPago,
+                    req.tipoDocumentoCliente, req.numeroDocumentoCliente,
+                    req.nombreCliente, req.direccionCliente, req.montoRecibido,
+                    req.cantidadCuentas, req.asignaciones);
+            return ResponseEntity.ok(Map.of(
+                    "idsComprobantes", comprobantes.stream().map(ComprobantePago::getIdComprobante).toList(),
+                    "comprobantes", comprobantes.stream().map(c -> c.getSerie() + "-" + String.format("%06d", c.getNumero())).toList(),
+                    "totalCuentas", comprobantes.size(),
+                    "mensaje", "Cuentas separadas registradas correctamente."));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
@@ -417,11 +450,18 @@ public class ApiController {
     public Map<String, Object> getReportes(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la fecha final");
+        }
         LocalDateTime inicio = desde == null ? null : desde.atStartOfDay();
         LocalDateTime fin = hasta == null ? null : hasta.plusDays(1).atStartOfDay().minusNanos(1);
-        List<ComprobantePago> comprobantes = inicio == null || fin == null
-                ? comprobantePagoRepository.findAll()
-                : comprobantePagoRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin);
+        List<ComprobantePago> comprobantes = inicio != null && fin != null
+                ? comprobantePagoRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin)
+                : inicio != null
+                    ? comprobantePagoRepository.findByFechaEmisionGreaterThanEqualOrderByFechaEmisionDesc(inicio)
+                    : fin != null
+                        ? comprobantePagoRepository.findByFechaEmisionLessThanEqualOrderByFechaEmisionDesc(fin)
+                        : comprobantePagoRepository.findAll();
         BigDecimal total = BigDecimal.ZERO;
         BigDecimal efectivo = BigDecimal.ZERO;
         BigDecimal tarjeta = BigDecimal.ZERO;
@@ -451,13 +491,24 @@ public class ApiController {
             fila.put("metodo", metodo);
             fila.put("total", importe);
             cobros.add(fila);
-            for (Pedido pedido : comprobante.getPedidosParaConsulta()) {
-                for (DetallePedido detalle : pedido.getDetalles()) {
+            if (comprobante.getDetallesFacturados() != null && !comprobante.getDetallesFacturados().isEmpty()) {
+                for (ComprobanteDetalle facturado : comprobante.getDetallesFacturados()) {
+                    DetallePedido detalle = facturado.getDetalle();
                     String producto = detalle.getProducto().getNombreProducto();
-                    unidadesPorProducto.merge(producto, detalle.getCantidad(), BigDecimal::add);
+                    unidadesPorProducto.merge(producto, facturado.getCantidad(), BigDecimal::add);
                     String categoria = detalle.getProducto().getCategoria() == null
                             ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
-                    ventasPorCategoria.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+                    ventasPorCategoria.merge(categoria, facturado.getSubtotal(), BigDecimal::add);
+                }
+            } else {
+                for (Pedido pedido : comprobante.getPedidosParaConsulta()) {
+                    for (DetallePedido detalle : pedido.getDetalles()) {
+                        String producto = detalle.getProducto().getNombreProducto();
+                        unidadesPorProducto.merge(producto, detalle.getCantidad(), BigDecimal::add);
+                        String categoria = detalle.getProducto().getCategoria() == null
+                                ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
+                        ventasPorCategoria.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+                    }
                 }
             }
         }

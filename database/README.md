@@ -20,7 +20,10 @@ mysql --default-character-set=utf8mb4 -uroot -p < carta_completa_cevicheria.sql
 `restogestion.sql` reconstruye la base y elimina tablas existentes. No debe
 ejecutarse sobre una base con datos reales.
 
-Estos dos archivos son los únicos scripts SQL incluidos en la entrega final.
+Para una base existente que ya tiene datos, usar además
+`migracion_cuentas_por_producto.sql`. Este script no borra información: elimina
+la restricción que impedía emitir varias cuentas para un mismo pedido y crea la
+relación de cantidades cobradas por comprobante.
 
 ## Reglas de ejecución
 
@@ -29,6 +32,8 @@ Estos dos archivos son los únicos scripts SQL incluidos en la entrega final.
 - Usar `--default-character-set=utf8mb4` al trabajar desde MySQL.
 - Ajustar el stock real desde el módulo Inventario antes de operar.
 - No ejecutar scripts de migración sobre la instalación limpia.
+- Ejecutar `migracion_cuentas_por_producto.sql` una sola vez en Railway si la
+  base fue creada antes de esta mejora.
 
 La entrega universitaria utiliza una instalación limpia y no incluye
 correcciones históricas, simulaciones ni scripts de datos anteriores.

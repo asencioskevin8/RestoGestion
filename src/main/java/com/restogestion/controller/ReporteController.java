@@ -2,6 +2,7 @@ package com.restogestion.controller;
 
 import com.restogestion.entity.ComprobantePago;
 import com.restogestion.entity.DetallePedido;
+import com.restogestion.entity.ComprobanteDetalle;
 import com.restogestion.repository.ComprobantePagoRepository;
 import com.restogestion.repository.SesionCajaRepository;
 import org.springframework.stereotype.Controller;
@@ -9,6 +10,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
@@ -33,11 +36,18 @@ public class ReporteController {
     public String reportes(Model model,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la fecha final");
+        }
         LocalDateTime inicio = desde == null ? null : desde.atStartOfDay();
         LocalDateTime fin = hasta == null ? null : hasta.plusDays(1).atStartOfDay().minusNanos(1);
-        List<ComprobantePago> comprobantes = inicio == null || fin == null
-                ? comprobanteRepository.findAll()
-                : comprobanteRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin);
+        List<ComprobantePago> comprobantes = inicio != null && fin != null
+                ? comprobanteRepository.findByFechaEmisionBetweenOrderByFechaEmisionDesc(inicio, fin)
+                : inicio != null
+                    ? comprobanteRepository.findByFechaEmisionGreaterThanEqualOrderByFechaEmisionDesc(inicio)
+                    : fin != null
+                        ? comprobanteRepository.findByFechaEmisionLessThanEqualOrderByFechaEmisionDesc(fin)
+                        : comprobanteRepository.findAll();
         BigDecimal efectivo = sumarPorMetodo(comprobantes, "EFECTIVO");
         BigDecimal tarjeta = sumarPorMetodo(comprobantes, "TARJETA");
         BigDecimal yape = sumarPorMetodo(comprobantes, "YAPE");
@@ -60,9 +70,15 @@ public class ReporteController {
     private List<Map<String, Object>> productosMasVendidos(List<ComprobantePago> comprobantes) {
         Map<String, BigDecimal> acumulado = new HashMap<>();
         for (ComprobantePago comprobante : comprobantes) {
-            for (var pedido : comprobante.getPedidosParaConsulta()) {
-                for (DetallePedido detalle : pedido.getDetalles()) {
+            if (comprobante.getDetallesFacturados() != null && !comprobante.getDetallesFacturados().isEmpty()) {
+                for (ComprobanteDetalle facturado : comprobante.getDetallesFacturados()) {
+                    acumulado.merge(facturado.getDetalle().getProducto().getNombreProducto(), facturado.getCantidad(), BigDecimal::add);
+                }
+            } else {
+                for (var pedido : comprobante.getPedidosParaConsulta()) {
+                    for (DetallePedido detalle : pedido.getDetalles()) {
                     acumulado.merge(detalle.getProducto().getNombreProducto(), detalle.getCantidad(), BigDecimal::add);
+                    }
                 }
             }
         }
@@ -78,11 +94,20 @@ public class ReporteController {
     private List<Map<String, Object>> ventasPorCategoria(List<ComprobantePago> comprobantes) {
         Map<String, BigDecimal> acumulado = new HashMap<>();
         for (ComprobantePago comprobante : comprobantes) {
-            for (var pedido : comprobante.getPedidosParaConsulta()) {
-                for (DetallePedido detalle : pedido.getDetalles()) {
+            if (comprobante.getDetallesFacturados() != null && !comprobante.getDetallesFacturados().isEmpty()) {
+                for (ComprobanteDetalle facturado : comprobante.getDetallesFacturados()) {
+                    DetallePedido detalle = facturado.getDetalle();
+                    String categoria = detalle.getProducto().getCategoria() == null
+                            ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
+                    acumulado.merge(categoria, facturado.getSubtotal(), BigDecimal::add);
+                }
+            } else {
+                for (var pedido : comprobante.getPedidosParaConsulta()) {
+                    for (DetallePedido detalle : pedido.getDetalles()) {
                     String categoria = detalle.getProducto().getCategoria() == null
                             ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
                     acumulado.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+                    }
                 }
             }
         }

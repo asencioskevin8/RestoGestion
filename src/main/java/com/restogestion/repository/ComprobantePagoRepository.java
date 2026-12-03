@@ -11,10 +11,12 @@ import java.time.LocalDateTime;
 
 @Repository
 public interface ComprobantePagoRepository extends JpaRepository<ComprobantePago, Long> {
-    Optional<ComprobantePago> findByPedidoIdPedido(Long idPedido);
+    List<ComprobantePago> findAllByPedidoIdPedido(Long idPedido);
     boolean existsByPedidosIncluidosIdPedido(Long idPedido);
     List<ComprobantePago> findBySesionCajaIdSesion(Long idSesion);
     List<ComprobantePago> findByFechaEmisionBetweenOrderByFechaEmisionDesc(LocalDateTime desde, LocalDateTime hasta);
+    List<ComprobantePago> findByFechaEmisionGreaterThanEqualOrderByFechaEmisionDesc(LocalDateTime desde);
+    List<ComprobantePago> findByFechaEmisionLessThanEqualOrderByFechaEmisionDesc(LocalDateTime hasta);
 
     @Query("SELECT DISTINCT c FROM ComprobantePago c "
             + "JOIN FETCH c.pedido p "

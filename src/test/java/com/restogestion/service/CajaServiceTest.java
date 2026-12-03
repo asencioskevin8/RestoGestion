@@ -1,12 +1,16 @@
 package com.restogestion.service;
 
 import com.restogestion.entity.ComprobantePago;
+import com.restogestion.entity.ComprobanteDetalle;
+import com.restogestion.entity.DetallePedido;
 import com.restogestion.entity.Mesa;
 import com.restogestion.entity.MetodoPago;
 import com.restogestion.entity.Pedido;
+import com.restogestion.entity.Producto;
 import com.restogestion.entity.SesionCaja;
 import com.restogestion.entity.Usuario;
 import com.restogestion.repository.ComprobantePagoRepository;
+import com.restogestion.repository.ComprobanteDetalleRepository;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.MetodoPagoRepository;
 import com.restogestion.repository.PedidoRepository;
@@ -28,6 +32,7 @@ import static org.mockito.Mockito.*;
 class CajaServiceTest {
     private SesionCajaRepository sesionRepository;
     private ComprobantePagoRepository comprobanteRepository;
+    private ComprobanteDetalleRepository comprobanteDetalleRepository;
     private PedidoRepository pedidoRepository;
     private MesaRepository mesaRepository;
     private MetodoPagoRepository metodoRepository;
@@ -43,11 +48,12 @@ class CajaServiceTest {
     void preparar() {
         sesionRepository = mock(SesionCajaRepository.class);
         comprobanteRepository = mock(ComprobantePagoRepository.class);
+        comprobanteDetalleRepository = mock(ComprobanteDetalleRepository.class);
         pedidoRepository = mock(PedidoRepository.class);
         mesaRepository = mock(MesaRepository.class);
         metodoRepository = mock(MetodoPagoRepository.class);
         usuarioRepository = mock(UsuarioRepository.class);
-        service = new CajaService(sesionRepository, comprobanteRepository, pedidoRepository,
+        service = new CajaService(sesionRepository, comprobanteRepository, comprobanteDetalleRepository, pedidoRepository,
                 mesaRepository, metodoRepository, usuarioRepository);
 
         mesa = new Mesa("M01", 4);
@@ -72,7 +78,7 @@ class CajaServiceTest {
         when(mesaRepository.findByNumeroMesa("M01")).thenReturn(Optional.of(mesa));
         when(pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(eq(1L), anyList()))
                 .thenReturn(Optional.of(pedido));
-        when(comprobanteRepository.findByPedidoIdPedido(9L)).thenReturn(Optional.empty());
+        when(comprobanteRepository.findAllByPedidoIdPedido(9L)).thenReturn(List.of());
         when(sesionRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTA"))
                 .thenReturn(Optional.of(sesion));
         when(sesionRepository.findById(2L)).thenReturn(Optional.of(sesion));
@@ -127,8 +133,8 @@ class CajaServiceTest {
 
     @Test
     void registrarCobroRechazaPedidoYaCobrado() {
-        when(comprobanteRepository.findByPedidoIdPedido(9L))
-                .thenReturn(Optional.of(new ComprobantePago()));
+        when(comprobanteRepository.findAllByPedidoIdPedido(9L))
+                .thenReturn(List.of(new ComprobantePago()));
 
         IllegalStateException error = assertThrows(IllegalStateException.class, () ->
                 service.registrarCobro("M01", "BOLETA_SIMPLE", "EFECTIVO",
@@ -159,7 +165,7 @@ class CajaServiceTest {
         segundoPedido.setTotalCalculado(BigDecimal.valueOf(40));
         when(pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(eq(1L), anyList()))
                 .thenReturn(List.of(pedido, segundoPedido));
-        when(comprobanteRepository.findByPedidoIdPedido(10L)).thenReturn(Optional.empty());
+        when(comprobanteRepository.findAllByPedidoIdPedido(10L)).thenReturn(List.of());
         when(comprobanteRepository.existsByPedidosIncluidosIdPedido(10L)).thenReturn(false);
 
         ComprobantePago comprobante = service.registrarCobro(
@@ -170,6 +176,64 @@ class CajaServiceTest {
         assertEquals(1, comprobante.getPedidosIncluidos().size());
         assertEquals(10L, comprobante.getPedido().getIdPedido());
         assertEquals("CUENTA", mesa.getEstado());
+    }
+
+    @Test
+    void registrarCobrosSeparadosDistribuyeProductosEnComprobantesDistintos() {
+        Producto ceviche = new Producto();
+        ceviche.setIdProducto(21L);
+        ceviche.setNombreProducto("Ceviche");
+        ceviche.setPrecioUnitario(BigDecimal.valueOf(10));
+        Producto bebida = new Producto();
+        bebida.setIdProducto(22L);
+        bebida.setNombreProducto("Bebida");
+        bebida.setPrecioUnitario(BigDecimal.valueOf(20));
+
+        DetallePedido detalleCeviche = new DetallePedido();
+        detalleCeviche.setIdDetalle(101L);
+        detalleCeviche.setPedido(pedido);
+        detalleCeviche.setProducto(ceviche);
+        detalleCeviche.setCantidad(BigDecimal.valueOf(2));
+        detalleCeviche.setPrecioUnitario(BigDecimal.valueOf(10));
+        detalleCeviche.setSubtotal(BigDecimal.valueOf(20));
+        DetallePedido detalleBebida = new DetallePedido();
+        detalleBebida.setIdDetalle(102L);
+        detalleBebida.setPedido(pedido);
+        detalleBebida.setProducto(bebida);
+        detalleBebida.setCantidad(BigDecimal.ONE);
+        detalleBebida.setPrecioUnitario(BigDecimal.valueOf(20));
+        detalleBebida.setSubtotal(BigDecimal.valueOf(20));
+        pedido.setDetalles(List.of(detalleCeviche, detalleBebida));
+        pedido.setTotalCalculado(BigDecimal.valueOf(40));
+        when(pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(eq(1L), anyList()))
+                .thenReturn(List.of(pedido));
+        when(comprobanteDetalleRepository.findByDetallePedidoIdPedido(9L)).thenReturn(List.of());
+        when(comprobanteRepository.existsByPedidosIncluidosIdPedido(9L)).thenReturn(false);
+
+        CajaService.AsignacionDetalle primeraCuentaCeviche = new CajaService.AsignacionDetalle();
+        primeraCuentaCeviche.idDetalle = 101L;
+        primeraCuentaCeviche.cuenta = 1;
+        primeraCuentaCeviche.cantidad = BigDecimal.ONE;
+        CajaService.AsignacionDetalle primeraCuentaBebida = new CajaService.AsignacionDetalle();
+        primeraCuentaBebida.idDetalle = 102L;
+        primeraCuentaBebida.cuenta = 1;
+        primeraCuentaBebida.cantidad = BigDecimal.ONE;
+        CajaService.AsignacionDetalle segundaCuentaCeviche = new CajaService.AsignacionDetalle();
+        segundaCuentaCeviche.idDetalle = 101L;
+        segundaCuentaCeviche.cuenta = 2;
+        segundaCuentaCeviche.cantidad = BigDecimal.ONE;
+
+        List<ComprobantePago> comprobantes = service.registrarCobrosSeparados(
+                "M01", "BOLETA_SIMPLE", "EFECTIVO", null, null, null, null, null, 2,
+                List.of(primeraCuentaCeviche, primeraCuentaBebida, segundaCuentaCeviche));
+
+        assertEquals(2, comprobantes.size());
+        assertEquals(BigDecimal.valueOf(30), comprobantes.get(0).getImporteTotal());
+        assertEquals(BigDecimal.valueOf(10), comprobantes.get(1).getImporteTotal());
+        assertEquals(2, comprobantes.get(0).getDetallesFacturados().size());
+        assertEquals(1, comprobantes.get(1).getDetallesFacturados().size());
+        assertEquals(BigDecimal.valueOf(40), sesion.getTotalVentas());
+        assertEquals("LIMPIEZA", mesa.getEstado());
     }
 
     @Test

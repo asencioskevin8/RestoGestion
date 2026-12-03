@@ -76,8 +76,11 @@ public class CajaController {
         model.addAttribute("pedidosPorMesa", pedidosPorMesa);
         model.addAttribute("totalesPorMesa", totalesPorMesa);
         // Un pedido con comprobante ya no debe aparecer como pendiente para caja.
-        List<Pedido> pedidosPendientes = pedidoRepository.findPendientesDeCobro(
-                java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"));
+        List<Pedido> pedidosPendientes = pedidoRepository.findByEstadoPedidoIn(
+                        java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"))
+                .stream()
+                .filter(cajaService::estaPendienteDeCobro)
+                .toList();
         model.addAttribute("pedidosActivos", pedidosPendientes);
         return "caja/index";
     }

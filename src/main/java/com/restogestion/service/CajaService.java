@@ -1,12 +1,15 @@
 package com.restogestion.service;
 
 import com.restogestion.entity.ComprobantePago;
+import com.restogestion.entity.ComprobanteDetalle;
+import com.restogestion.entity.DetallePedido;
 import com.restogestion.entity.Mesa;
 import com.restogestion.entity.MetodoPago;
 import com.restogestion.entity.Pedido;
 import com.restogestion.entity.SesionCaja;
 import com.restogestion.entity.Usuario;
 import com.restogestion.repository.ComprobantePagoRepository;
+import com.restogestion.repository.ComprobanteDetalleRepository;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.MetodoPagoRepository;
 import com.restogestion.repository.PedidoRepository;
@@ -19,14 +22,19 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class CajaService {
 
     private final SesionCajaRepository sesionCajaRepository;
     private final ComprobantePagoRepository comprobantePagoRepository;
+    private final ComprobanteDetalleRepository comprobanteDetalleRepository;
     private final PedidoRepository pedidoRepository;
     private final MesaRepository mesaRepository;
     private final MetodoPagoRepository metodoPagoRepository;
@@ -34,12 +42,14 @@ public class CajaService {
 
     public CajaService(SesionCajaRepository sesionCajaRepository,
                        ComprobantePagoRepository comprobantePagoRepository,
+                       ComprobanteDetalleRepository comprobanteDetalleRepository,
                        PedidoRepository pedidoRepository,
                        MesaRepository mesaRepository,
                        MetodoPagoRepository metodoPagoRepository,
                        UsuarioRepository usuarioRepository) {
         this.sesionCajaRepository = sesionCajaRepository;
         this.comprobantePagoRepository = comprobantePagoRepository;
+        this.comprobanteDetalleRepository = comprobanteDetalleRepository;
         this.pedidoRepository = pedidoRepository;
         this.mesaRepository = mesaRepository;
         this.metodoPagoRepository = metodoPagoRepository;
@@ -50,16 +60,16 @@ public class CajaService {
         return sesionCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTA");
     }
 
-    /**
-     * Un pedido solo puede participar una vez en un comprobante. La relación
-     * comprobante-pedido cubre tanto el pedido principal como los pedidos
-     * adicionales incluidos en un cobro acumulado.
-     */
     public boolean estaPendienteDeCobro(Pedido pedido) {
-        return pedido != null
-                && pedido.getIdPedido() != null
-                && comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty()
-                && !comprobantePagoRepository.existsByPedidosIncluidosIdPedido(pedido.getIdPedido());
+        if (pedido == null || pedido.getIdPedido() == null) return false;
+        List<ComprobantePago> comprobantesDirectos = comprobantePagoRepository.findAllByPedidoIdPedido(pedido.getIdPedido());
+        if (!comprobantesDirectos.isEmpty()) {
+            boolean tieneDetalleFacturado = comprobantesDirectos.stream()
+                    .anyMatch(c -> c.getDetallesFacturados() != null && !c.getDetallesFacturados().isEmpty());
+            if (!tieneDetalleFacturado) return false;
+            return pedido.getDetalles().stream().anyMatch(detalle -> cantidadPendiente(detalle).signum() > 0);
+        }
+        return !comprobantePagoRepository.existsByPedidosIncluidosIdPedido(pedido.getIdPedido());
     }
 
     public BigDecimal calcularSaldoEsperado(SesionCaja sesion) {
@@ -154,9 +164,7 @@ public class CajaService {
             throw new IllegalArgumentException("El método de pago no está disponible");
         }
 
-        BigDecimal total = pedidosCobrados.stream()
-                .map(Pedido::getTotalCalculado)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal total = calcularTotalPendiente(pedidosCobrados);
         BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
         BigDecimal igv = total.subtract(subtotal);
 
@@ -207,6 +215,7 @@ public class CajaService {
         comprobante.setNumeroDocumentoCliente(numeroDocumentoCliente);
         comprobante.setNombreCliente(nombreCliente);
         comprobante.setDireccionCliente(direccionCliente);
+        agregarDetallesPendientes(comprobante, pedidosCobrados);
         comprobantePagoRepository.save(comprobante);
 
         // Acumular ventas en la sesión de caja
@@ -235,6 +244,206 @@ public class CajaService {
         mesaRepository.save(mesa);
 
         return comprobante;
+    }
+
+    @Transactional
+    public List<ComprobantePago> registrarCobrosSeparados(String numeroMesa, String tipoComprobante,
+                                                           String metodoNombre, String tipoDocumentoCliente,
+                                                           String numeroDocumentoCliente, String nombreCliente,
+                                                           String direccionCliente, BigDecimal montoRecibido,
+                                                           Integer cantidadCuentas,
+                                                           List<AsignacionDetalle> asignaciones) {
+        if (cantidadCuentas == null || cantidadCuentas < 2 || cantidadCuentas > 8) {
+            throw new IllegalArgumentException("La cantidad de cuentas debe estar entre 2 y 8");
+        }
+        if (asignaciones == null || asignaciones.isEmpty()) {
+            throw new IllegalArgumentException("Debes asignar los productos a las cuentas");
+        }
+        Mesa mesa = mesaRepository.findByNumeroMesa(numeroMesa)
+                .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada: " + numeroMesa));
+        List<Pedido> pedidosPendientes = obtenerPedidosPendientes(mesa);
+        Map<Long, DetallePedido> detallesDisponibles = new LinkedHashMap<>();
+        for (Pedido pedido : pedidosPendientes) {
+            for (DetallePedido detalle : pedido.getDetalles()) {
+                detallesDisponibles.put(detalle.getIdDetalle(), detalle);
+            }
+        }
+        Map<Integer, Map<Long, BigDecimal>> porCuenta = new LinkedHashMap<>();
+        Map<Long, BigDecimal> acumulado = new LinkedHashMap<>();
+        for (AsignacionDetalle asignacion : asignaciones) {
+            if (asignacion == null || asignacion.idDetalle == null || asignacion.cuenta == null
+                    || asignacion.cantidad == null || asignacion.cantidad.signum() <= 0
+                    || asignacion.cuenta < 1 || asignacion.cuenta > cantidadCuentas) {
+                throw new IllegalArgumentException("La distribución de productos no es válida");
+            }
+            DetallePedido detalle = detallesDisponibles.get(asignacion.idDetalle);
+            if (detalle == null) throw new IllegalArgumentException("El producto no pertenece a los pedidos pendientes");
+            BigDecimal pendiente = cantidadPendiente(detalle);
+            BigDecimal nuevoAcumulado = acumulado.getOrDefault(asignacion.idDetalle, BigDecimal.ZERO).add(asignacion.cantidad);
+            if (nuevoAcumulado.compareTo(pendiente) > 0) {
+                throw new IllegalArgumentException("La cantidad asignada supera la cantidad pendiente de " + detalle.getProducto().getNombreProducto());
+            }
+            acumulado.put(asignacion.idDetalle, nuevoAcumulado);
+            porCuenta.computeIfAbsent(asignacion.cuenta, ignored -> new LinkedHashMap<>())
+                    .merge(asignacion.idDetalle, asignacion.cantidad, BigDecimal::add);
+        }
+        for (DetallePedido detalle : detallesDisponibles.values()) {
+            if (acumulado.getOrDefault(detalle.getIdDetalle(), BigDecimal.ZERO)
+                    .compareTo(cantidadPendiente(detalle)) != 0) {
+                throw new IllegalArgumentException("Debes distribuir toda la cantidad pendiente de " + detalle.getProducto().getNombreProducto());
+            }
+        }
+        for (int cuenta = 1; cuenta <= cantidadCuentas; cuenta++) {
+            if (!porCuenta.containsKey(cuenta) || porCuenta.get(cuenta).isEmpty()) {
+                throw new IllegalArgumentException("La cuenta " + cuenta + " no tiene productos asignados");
+            }
+        }
+        if (metodoNombre == null || metodoNombre.isBlank()) {
+            throw new IllegalArgumentException("El método de pago es obligatorio");
+        }
+        SesionCaja sesion = obtenerSesionActiva()
+                .orElseThrow(() -> new IllegalStateException("No existe una sesión de caja ABIERTA actualmente."));
+        MetodoPago metodo = metodoPagoRepository.findByNombreMetodo(metodoNombre.trim())
+                .filter(m -> Boolean.TRUE.equals(m.getActivo()))
+                .orElseThrow(() -> new IllegalArgumentException("Método de pago no disponible: " + metodoNombre));
+        String modalidad = validarDatosComprobante(tipoComprobante, tipoDocumentoCliente, numeroDocumentoCliente, nombreCliente);
+        if ("BOLETA_SIMPLE".equals(modalidad)) {
+            tipoDocumentoCliente = null;
+            numeroDocumentoCliente = null;
+            nombreCliente = "Público en general";
+            direccionCliente = null;
+        }
+        BigDecimal totalDistribuido = BigDecimal.ZERO;
+        List<BigDecimal> totales = new ArrayList<>();
+        for (int cuenta = 1; cuenta <= cantidadCuentas; cuenta++) {
+            BigDecimal totalCuenta = totalDeAsignaciones(porCuenta.get(cuenta), detallesDisponibles);
+            totales.add(totalCuenta);
+            totalDistribuido = totalDistribuido.add(totalCuenta);
+        }
+        if ("EFECTIVO".equalsIgnoreCase(metodo.getNombreMetodo()) && montoRecibido != null
+                && montoRecibido.compareTo(totalDistribuido) != 0) {
+            throw new IllegalArgumentException("En cuentas separadas, el monto recibido debe coincidir con el total distribuido");
+        }
+        String tipo = "FACTURA".equals(modalidad) ? "FACTURA" : "BOLETA";
+        String serie = "FACTURA".equals(tipo) ? "F001" : "B001";
+        int siguienteNumeroComprobante = siguienteNumero(serie, tipo);
+        List<ComprobantePago> comprobantes = new ArrayList<>();
+        for (int cuenta = 1; cuenta <= cantidadCuentas; cuenta++) {
+            Map<Long, BigDecimal> items = porCuenta.get(cuenta);
+            BigDecimal total = totales.get(cuenta - 1);
+            BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
+            BigDecimal igv = total.subtract(subtotal);
+            Set<Pedido> pedidosIncluidos = new LinkedHashSet<>();
+            Pedido pedidoPrincipal = null;
+            for (Long idDetalle : items.keySet()) {
+                DetallePedido detalle = detallesDisponibles.get(idDetalle);
+                pedidosIncluidos.add(detalle.getPedido());
+                pedidoPrincipal = detalle.getPedido();
+            }
+            ComprobantePago comprobante = new ComprobantePago();
+            comprobante.setPedido(pedidoPrincipal);
+            comprobante.setPedidosIncluidos(pedidosIncluidos);
+            comprobante.setSesionCaja(sesion);
+            comprobante.setMetodoPago(metodo);
+            comprobante.setTipoComprobante(tipo);
+            comprobante.setSerie(serie);
+            comprobante.setNumero(siguienteNumeroComprobante++);
+            comprobante.setSubtotal(subtotal);
+            comprobante.setIgv(igv);
+            comprobante.setImporteTotal(total);
+            comprobante.setMontoRecibido(total);
+            comprobante.setVueltoEntregado(BigDecimal.ZERO);
+            comprobante.setTipoDocumentoCliente(tipoDocumentoCliente);
+            comprobante.setNumeroDocumentoCliente(numeroDocumentoCliente);
+            comprobante.setNombreCliente(nombreCliente);
+            comprobante.setDireccionCliente(direccionCliente);
+            for (Map.Entry<Long, BigDecimal> item : items.entrySet()) {
+                ComprobanteDetalle detalleFacturado = new ComprobanteDetalle();
+                detalleFacturado.setDetalle(detallesDisponibles.get(item.getKey()));
+                detalleFacturado.setCantidad(item.getValue());
+                comprobante.addDetalleFacturado(detalleFacturado);
+            }
+            comprobantes.add(comprobantePagoRepository.save(comprobante));
+        }
+        sesion.setTotalVentas(sesion.getTotalVentas().add(totalDistribuido));
+        sesionCajaRepository.save(sesion);
+        pedidosPendientes.forEach(pedido -> pedido.setEstadoPedido("ENTREGADO"));
+        pedidoRepository.saveAll(pedidosPendientes);
+        mesa.setEstado("LIMPIEZA");
+        mesa.setComensalesActuales(0);
+        mesa.setFechaApertura(null);
+        mesaRepository.save(mesa);
+        return comprobantes;
+    }
+
+    public static class AsignacionDetalle {
+        public Long idDetalle;
+        public Integer cuenta;
+        public BigDecimal cantidad;
+    }
+
+    private List<Pedido> obtenerPedidosPendientes(Mesa mesa) {
+        List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
+        List<Pedido> pedidos = new ArrayList<>(pedidoRepository
+                .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosValidos)
+                .stream()
+                .filter(pedido -> mesa.getFechaApertura() == null || pedido.getFechaHora() == null
+                        || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
+                .filter(this::estaPendienteDeCobro)
+                .toList());
+        if (pedidos.isEmpty()) {
+            pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
+                    .filter(this::estaPendienteDeCobro)
+                    .ifPresent(pedidos::add);
+        }
+        return pedidos;
+    }
+
+    private BigDecimal cantidadPendiente(DetallePedido detalle) {
+        BigDecimal facturado = comprobanteDetalleRepository.findByDetallePedidoIdPedido(detalle.getPedido().getIdPedido()).stream()
+                .filter(item -> item.getDetalle() != null && detalle.getIdDetalle().equals(item.getDetalle().getIdDetalle()))
+                .map(ComprobanteDetalle::getCantidad)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return detalle.getCantidad().subtract(facturado).max(BigDecimal.ZERO);
+    }
+
+    private BigDecimal calcularTotalPendiente(List<Pedido> pedidos) {
+        return pedidos.stream().map(pedido -> pedido.getDetalles().isEmpty()
+                        ? pedido.getTotalCalculado()
+                        : pedido.getDetalles().stream().map(detalle -> detalle.getPrecioUnitario().multiply(cantidadPendiente(detalle)))
+                                .reduce(BigDecimal.ZERO, BigDecimal::add))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private void agregarDetallesPendientes(ComprobantePago comprobante, List<Pedido> pedidos) {
+        for (Pedido pedido : pedidos) {
+            for (DetallePedido detalle : pedido.getDetalles()) {
+                BigDecimal cantidad = cantidadPendiente(detalle);
+                if (cantidad.signum() > 0) {
+                    ComprobanteDetalle detalleFacturado = new ComprobanteDetalle();
+                    detalleFacturado.setDetalle(detalle);
+                    detalleFacturado.setCantidad(cantidad);
+                    comprobante.addDetalleFacturado(detalleFacturado);
+                }
+            }
+        }
+    }
+
+    private BigDecimal totalDeAsignaciones(Map<Long, BigDecimal> items, Map<Long, DetallePedido> detalles) {
+        return items.entrySet().stream()
+                .map(item -> detalles.get(item.getKey()).getPrecioUnitario().multiply(item.getValue()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private String validarDatosComprobante(String tipoComprobante, String tipoDocumentoCliente,
+                                           String numeroDocumentoCliente, String nombreCliente) {
+        String modalidad = tipoComprobante == null ? "" : tipoComprobante.trim().toUpperCase();
+        if (!List.of("BOLETA_SIMPLE", "BOLETA_DNI", "FACTURA").contains(modalidad)) {
+            throw new IllegalArgumentException("Tipo de comprobante no válido");
+        }
+        if ("BOLETA_DNI".equals(modalidad)) validarDocumentoCliente("DNI", tipoDocumentoCliente, numeroDocumentoCliente, nombreCliente);
+        if ("FACTURA".equals(modalidad)) validarDocumentoCliente("RUC", tipoDocumentoCliente, numeroDocumentoCliente, nombreCliente);
+        return modalidad;
     }
 
     /**

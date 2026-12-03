@@ -75,6 +75,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/usuarios/**", "/api/roles/**", "/api/configuracion/**", "/api/promociones/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/api/reportes/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/api/mesas/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")
                         .requestMatchers(HttpMethod.PUT, "/api/mesas/**").hasRole("MESERO")
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")

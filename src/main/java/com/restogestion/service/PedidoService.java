@@ -168,7 +168,7 @@ public class PedidoService {
         if (!List.of("PENDIENTE", "EN_PREPARACION", "LISTO").contains(pedido.getEstadoPedido())) {
             throw new IllegalStateException("Solo se pueden cancelar pedidos pendientes, en preparación o listos");
         }
-        if (comprobantePagoRepository.findByPedidoIdPedido(idPedido).isPresent()
+        if (!comprobantePagoRepository.findAllByPedidoIdPedido(idPedido).isEmpty()
                 || comprobantePagoRepository.existsByPedidosIncluidosIdPedido(idPedido)) {
             throw new IllegalStateException("El pedido ya está incluido en un comprobante y no se puede cancelar");
         }

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -20,7 +22,7 @@ public class ComprobantePago {
 
     @NotNull
     @OneToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "id_pedido", nullable = false, unique = true)
+    @JoinColumn(name = "id_pedido", nullable = false)
     private Pedido pedido;
 
     /** Todos los pedidos incluidos en la cuenta. El campo pedido conserva compatibilidad histórica. */
@@ -29,6 +31,9 @@ public class ComprobantePago {
             joinColumns = @JoinColumn(name = "id_comprobante"),
             inverseJoinColumns = @JoinColumn(name = "id_pedido"))
     private Set<Pedido> pedidosIncluidos = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "comprobante", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<ComprobanteDetalle> detallesFacturados = new ArrayList<>();
 
     @NotNull
     @ManyToOne(fetch = FetchType.EAGER)
@@ -105,6 +110,16 @@ public class ComprobantePago {
     public Set<Pedido> getPedidosIncluidos() { return pedidosIncluidos; }
     public void setPedidosIncluidos(Set<Pedido> pedidosIncluidos) {
         this.pedidosIncluidos = pedidosIncluidos == null ? new LinkedHashSet<>() : pedidosIncluidos;
+    }
+
+    public List<ComprobanteDetalle> getDetallesFacturados() { return detallesFacturados; }
+    public void setDetallesFacturados(List<ComprobanteDetalle> detallesFacturados) {
+        this.detallesFacturados = detallesFacturados == null ? new ArrayList<>() : detallesFacturados;
+    }
+
+    public void addDetalleFacturado(ComprobanteDetalle detalle) {
+        detallesFacturados.add(detalle);
+        detalle.setComprobante(this);
     }
 
     /** Devuelve la relación nueva o, para comprobantes antiguos, el pedido histórico único. */

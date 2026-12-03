@@ -11,6 +11,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS promociones;
 DROP TABLE IF EXISTS promocion_productos;
 DROP TABLE IF EXISTS configuracion_restaurante;
+DROP TABLE IF EXISTS comprobante_detalles;
 DROP TABLE IF EXISTS comprobante_pedidos;
 DROP TABLE IF EXISTS comprobantes_pago;
 DROP TABLE IF EXISTS sesiones_caja;
@@ -217,7 +218,7 @@ CREATE TABLE sesiones_caja (
 -- ----------------------------------------------------------
 CREATE TABLE comprobantes_pago (
     id_comprobante INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    id_pedido INT UNSIGNED NOT NULL UNIQUE,
+    id_pedido INT UNSIGNED NOT NULL,
     id_sesion INT UNSIGNED NOT NULL,
     id_metodo INT UNSIGNED NOT NULL,
     tipo_comprobante ENUM('BOLETA', 'FACTURA') NOT NULL,
@@ -259,6 +260,21 @@ CREATE TABLE comprobante_pedidos (
     CONSTRAINT fk_comprobante_pedidos_pedido
         FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido),
     INDEX idx_comprobante_pedidos_pedido (id_pedido)
+) ENGINE = InnoDB;
+
+-- Permite dividir un mismo pedido en varias cuentas por producto/cantidad.
+CREATE TABLE comprobante_detalles (
+    id_comprobante_detalle INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_comprobante INT UNSIGNED NOT NULL,
+    id_detalle INT UNSIGNED NOT NULL,
+    cantidad DECIMAL(10,2) NOT NULL,
+    CONSTRAINT chk_comprobante_detalles_cantidad CHECK (cantidad > 0),
+    CONSTRAINT uq_comprobante_detalle UNIQUE (id_comprobante, id_detalle),
+    CONSTRAINT fk_comprobante_detalles_comprobante
+        FOREIGN KEY (id_comprobante) REFERENCES comprobantes_pago (id_comprobante) ON DELETE CASCADE,
+    CONSTRAINT fk_comprobante_detalles_detalle
+        FOREIGN KEY (id_detalle) REFERENCES detalles_pedido (id_detalle),
+    INDEX idx_comprobante_detalles_detalle (id_detalle)
 ) ENGINE = InnoDB;
 
 -- ==========================================================

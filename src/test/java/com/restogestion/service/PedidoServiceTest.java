@@ -64,7 +64,7 @@ class PedidoServiceTest {
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mesaRepository.save(any(Mesa.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(productoRepository.save(any(Producto.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(comprobantePagoRepository.findByPedidoIdPedido(anyLong())).thenReturn(Optional.empty());
+        when(comprobantePagoRepository.findAllByPedidoIdPedido(anyLong())).thenReturn(List.of());
         when(comprobantePagoRepository.existsByPedidosIncluidosIdPedido(anyLong())).thenReturn(false);
     }
 
