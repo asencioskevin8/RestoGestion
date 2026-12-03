@@ -98,6 +98,7 @@
     let reportMethod = 'TODOS';
     let reportDesde = '';
     let reportHasta = '';
+    let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
     let dashboardPeriod = 'month';
     let syncInProgress = false;
     let realtimeTimer;
@@ -832,14 +833,32 @@
     // ----------------------------------------------------------
     function renderInventory() {
       const activeProducts = products.filter(p => p.available !== false);
+      const query = inventoryFilters.query.trim().toLowerCase();
+      const filteredProducts = activeProducts.filter(p => {
+        const matchesQuery = !query || `${p.name} ${p.category}`.toLowerCase().includes(query);
+        const matchesCategory = !inventoryFilters.category || p.category === inventoryFilters.category;
+        const matchesStock = inventoryFilters.stock === 'DISPONIBLE'
+          ? p.stock > 0
+          : inventoryFilters.stock === 'AGOTADO' ? p.stock <= 0 : true;
+        return matchesQuery && matchesCategory && matchesStock;
+      });
       const low = activeProducts.filter(p => p.stock < 5).length;
       return `${heading('Control de productos', 'Inventario y Carta', 'Consulta el stock y ajusta cantidades.', `<span class="badge ${low ? 'gold' : 'green'}">${low} con stock bajo</span>`)}
         <section class="panel">
           <div class="panel-head">
             <span class="panel-title">Catálogo de productos</span>
             <div style="display:flex;align-items:center;gap:12px;">
-              <span class="section-note">${activeProducts.length} productos en el catálogo</span>
+              <span class="section-note">${filteredProducts.length} de ${activeProducts.length} productos</span>
               <a class="button primary" href="/menu/nuevo"><i class="bi bi-plus-circle"></i> Agregar producto</a>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="inventory-filters" aria-label="Filtros de inventario">
+              <label><span>Buscar</span><input type="search" value="${escapeHtml(inventoryFilters.query)}" placeholder="Nombre del producto" oninput="inventoryFilters.query = this.value" onkeydown="if (event.key === 'Enter') renderCurrentView()"></label>
+              <label><span>Categoría</span><select onchange="setInventoryFilter('category', this.value)"><option value="">Todas</option>${categories.map(c => `<option value="${escapeHtml(c)}" ${inventoryFilters.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></label>
+              <label><span>Stock</span><select onchange="setInventoryFilter('stock', this.value)"><option value="TODOS" ${inventoryFilters.stock === 'TODOS' ? 'selected' : ''}>Todos</option><option value="DISPONIBLE" ${inventoryFilters.stock === 'DISPONIBLE' ? 'selected' : ''}>Disponible</option><option value="AGOTADO" ${inventoryFilters.stock === 'AGOTADO' ? 'selected' : ''}>Agotado</option></select></label>
+              <button class="button primary" type="button" onclick="renderCurrentView()">Aplicar</button>
+              <button class="button" type="button" onclick="clearInventoryFilters()">Limpiar</button>
             </div>
           </div>
           <div style="overflow:auto">
@@ -854,15 +873,12 @@
                 </tr>
               </thead>
               <tbody>
-                ${activeProducts.map(p => `
+                ${filteredProducts.map(p => `
                   <tr>
                     <td>
-                      <span style="display:inline-flex;align-items:center;gap:8px;">
-                        <i class="bi ${getCategoryIcon(p.category)}" style="color:var(--green)"></i>
-                        <strong>${p.name}</strong>
-                      </span>
+                      <strong>${escapeHtml(p.name)}</strong>
                     </td>
-                    <td>${p.category}</td>
+                    <td>${escapeHtml(p.category)}</td>
                     <td>${money(p.price)}</td>
                     <td>
                       <div class="stock-edit">
@@ -880,9 +896,20 @@
                 `).join('')}
               </tbody>
             </table>
+            ${filteredProducts.length === 0 ? '<div class="empty" style="padding:20px">No hay productos que coincidan con los filtros.</div>' : ''}
           </div>
         </section>
         `;
+    }
+
+    function setInventoryFilter(field, value) {
+      inventoryFilters[field] = value;
+      renderCurrentView();
+    }
+
+    function clearInventoryFilters() {
+      inventoryFilters = { query: '', category: '', stock: 'TODOS' };
+      renderCurrentView();
     }
 
     // ----------------------------------------------------------

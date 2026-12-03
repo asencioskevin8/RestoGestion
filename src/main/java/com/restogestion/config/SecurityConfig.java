@@ -105,7 +105,7 @@ public class SecurityConfig {
                         .requestMatchers("/mesas/nueva", "/mesas/editar/**", "/mesas/guardar", "/mesas/eliminar/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/mesas/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")
                         .requestMatchers(HttpMethod.GET, "/pedidos").hasAnyRole("MESERO", "COCINERO")
-                        .requestMatchers("/pedidos/nuevo", "/pedidos/guardar").hasRole("MESERO")
+                        .requestMatchers("/pedidos/nuevo", "/pedidos/guardar", "/pedidos/entregar").hasRole("MESERO")
                         .requestMatchers("/mesas/**").hasAnyRole("ADMINISTRADOR", "MESERO")
                         .requestMatchers(HttpMethod.GET, "/cocina/**").hasAnyRole("ADMINISTRADOR", "COCINERO")
                         .requestMatchers("/cocina/**").hasRole("COCINERO")

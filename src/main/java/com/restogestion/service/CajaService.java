@@ -50,6 +50,18 @@ public class CajaService {
         return sesionCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTA");
     }
 
+    /**
+     * Un pedido solo puede participar una vez en un comprobante. La relación
+     * comprobante-pedido cubre tanto el pedido principal como los pedidos
+     * adicionales incluidos en un cobro acumulado.
+     */
+    public boolean estaPendienteDeCobro(Pedido pedido) {
+        return pedido != null
+                && pedido.getIdPedido() != null
+                && comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty()
+                && !comprobantePagoRepository.existsByPedidosIncluidosIdPedido(pedido.getIdPedido());
+    }
+
     public BigDecimal calcularSaldoEsperado(SesionCaja sesion) {
         List<ComprobantePago> comprobantes = comprobantePagoRepository.findBySesionCajaIdSesion(sesion.getIdSesion());
         BigDecimal efectivo = comprobantes.stream()
@@ -96,21 +108,28 @@ public class CajaService {
         }
 
         List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
-        List<Pedido> pedidos = pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosValidos);
-        if (pedidos == null) pedidos = new java.util.ArrayList<>();
-        if (pedidos.isEmpty()) {
+        List<Pedido> pedidosRegistrados = new java.util.ArrayList<>(pedidoRepository
+                .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosValidos)
+                .stream()
+                .filter(pedido -> mesa.getFechaApertura() == null
+                        || pedido.getFechaHora() == null
+                        || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
+                .toList());
+        // Compatibilidad con instalaciones antiguas donde la consulta de la
+        // mesa aún devuelve un solo pedido como respaldo.
+        if (pedidosRegistrados.isEmpty()) {
             pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
-                    .ifPresent(pedidos::add);
+                    .ifPresent(pedidosRegistrados::add);
         }
-        if (pedidos == null || pedidos.isEmpty()) {
-            throw new IllegalStateException("No existe pedido pendiente de cobro para la mesa " + numeroMesa);
+        List<Pedido> pedidos = pedidosRegistrados.stream()
+                .filter(this::estaPendienteDeCobro)
+                .toList();
+        if (pedidos.isEmpty()) {
+            throw new IllegalStateException(pedidosRegistrados.isEmpty()
+                    ? "No hay pedidos pendientes de cobro para la mesa " + numeroMesa
+                    : "El pedido ya tiene un comprobante registrado");
         }
         Pedido pedido = pedidos.get(pedidos.size() - 1);
-
-        if (comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isPresent()
-                || pedidos.stream().anyMatch(p -> comprobantePagoRepository.existsByPedidosIncluidosIdPedido(p.getIdPedido()))) {
-            throw new IllegalStateException("El pedido ya tiene un comprobante registrado");
-        }
 
         SesionCaja sesion = obtenerSesionActiva()
                 .orElseThrow(() -> new IllegalStateException("No existe una sesión de caja ABIERTA actualmente."));

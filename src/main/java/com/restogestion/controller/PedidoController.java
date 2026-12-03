@@ -118,4 +118,18 @@ public class PedidoController {
             return "redirect:/pedidos/nuevo";
         }
     }
+
+    @PostMapping("/entregar")
+    public String marcarEntregado(@RequestParam Long idPedido,
+                                  Authentication authentication,
+                                  RedirectAttributes flash) {
+        try {
+            Pedido pedido = pedidoService.marcarEntregado(idPedido,
+                    authentication == null ? null : authentication.getName());
+            flash.addFlashAttribute("mensaje", "Pedido #" + pedido.getIdPedido() + " marcado como entregado.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/pedidos?estado=LISTO";
+    }
 }

@@ -126,6 +126,7 @@
                             <th>Observaciones</th>
                             <th>Estado</th>
                             <th>Total (S/)</th>
+                            <th th:if="${esMesero}">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -136,7 +137,8 @@
                             <td th:text="${ped.usuarioMesero != null ? ped.usuarioMesero.nombreCompleto : '—'}">—</td>
                             <td th:text="${#temporals.format(ped.fechaHora, 'dd/MM/yyyy HH:mm')}">27/10/2026 13:00</td>
                             <td>
-                                <span class="fst-italic text-secondary" th:text="${#strings.isEmpty(ped.observaciones) ? 'Sin observaciones' : ped.observaciones}">Sin notas</span>
+                                <span class="fst-italic text-secondary" th:if="${ped.observaciones == null or #strings.isEmpty(ped.observaciones) or #strings.startsWith(ped.observaciones, 'Datos demo')}">Sin observaciones</span>
+                                <span class="fst-italic text-secondary" th:unless="${ped.observaciones == null or #strings.isEmpty(ped.observaciones) or #strings.startsWith(ped.observaciones, 'Datos demo')}" th:text="${ped.observaciones}">Sin notas</span>
                             </td>
                             <td>
                                 <span class="badge bg-warning text-dark" th:if="${ped.estadoPedido == 'PENDIENTE'}">PENDIENTE</span>
@@ -145,9 +147,17 @@
                                 <span class="badge bg-secondary" th:if="${ped.estadoPedido == 'ENTREGADO'}">ENTREGADO</span>
                             </td>
                             <td class="fw-bold text-primary" th:text="${'S/ ' + #numbers.formatDecimal(ped.totalCalculado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
+                            <td th:if="${esMesero}">
+                                <form th:if="${ped.estadoPedido == 'LISTO'}" th:action="@{/pedidos/entregar}" method="post" class="d-inline">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="idPedido" th:value="${ped.idPedido}">
+                                    <button class="btn btn-sm btn-outline-success" type="submit">Marcar entregado</button>
+                                </form>
+                                <span th:unless="${ped.estadoPedido == 'LISTO'}" class="text-muted small">—</span>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(pedidos)}">
-                            <td colspan="8" class="text-center text-muted py-4">No hay pedidos del día en este estado. Los pedidos históricos no se muestran aquí.</td>
+                            <td th:attr="colspan=${esMesero ? 9 : 8}" class="text-center text-muted py-4">No hay pedidos del día en este estado.</td>
                         </tr>
                     </tbody>
                 </table>

@@ -85,6 +85,8 @@ public class ApiController {
                     .filter(pedido -> mesa.getFechaApertura() == null
                             || pedido.getFechaHora() == null
                             || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
+                    .filter(pedido -> comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty())
+                    .filter(pedido -> !comprobantePagoRepository.existsByPedidosIncluidosIdPedido(pedido.getIdPedido()))
                     .toList();
             resumen.put("pedidoTomado", !List.of("LIBRE", "RESERVADA", "LIMPIEZA").contains(mesa.getEstado())
                     && !pedidosSesion.isEmpty());
@@ -310,7 +312,9 @@ public class ApiController {
             map.put("table", p.getMesa() != null ? p.getMesa().getNumeroMesa() : "Barra");
             map.put("state", "PENDIENTE".equalsIgnoreCase(p.getEstadoPedido()) ? "Pendiente" : "EN_PREPARACION".equalsIgnoreCase(p.getEstadoPedido()) ? "Preparando" : "Listo");
             map.put("items", itemsText);
-            map.put("note", p.getObservaciones());
+            String observaciones = p.getObservaciones();
+            map.put("note", observaciones != null && observaciones.startsWith("Datos demo")
+                    ? null : observaciones);
             map.put("total", p.getTotalCalculado());
             result.add(map);
         }

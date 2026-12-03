@@ -10,6 +10,9 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Locale;
+
 @Controller
 @RequestMapping("/menu")
 public class ProductoController {
@@ -21,8 +24,33 @@ public class ProductoController {
     private CategoriaRepository categoriaRepository;
 
     @GetMapping
-    public String listarMenu(Model model) {
-        model.addAttribute("productos", productoService.listarTodos());
+    public String listarMenu(@RequestParam(required = false) String q,
+                             @RequestParam(required = false) Long categoriaId,
+                             @RequestParam(defaultValue = "TODOS") String stock,
+                             Model model) {
+        String termino = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        String filtroStock = stock == null ? "TODOS" : stock.trim().toUpperCase(Locale.ROOT);
+        List<Producto> productos = productoService.listarTodos().stream()
+                .filter(producto -> termino.isBlank()
+                        || producto.getNombreProducto().toLowerCase(Locale.ROOT).contains(termino)
+                        || (producto.getDescripcion() != null
+                            && producto.getDescripcion().toLowerCase(Locale.ROOT).contains(termino)))
+                .filter(producto -> categoriaId == null
+                        || (producto.getCategoria() != null
+                            && categoriaId.equals(producto.getCategoria().getIdCategoria())))
+                .filter(producto -> switch (filtroStock) {
+                    case "DISPONIBLE" -> producto.getStockActual() != null
+                            && producto.getStockActual().compareTo(java.math.BigDecimal.ZERO) > 0;
+                    case "AGOTADO" -> producto.getStockActual() == null
+                            || producto.getStockActual().compareTo(java.math.BigDecimal.ZERO) <= 0;
+                    default -> true;
+                })
+                .toList();
+        model.addAttribute("productos", productos);
+        model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
+        model.addAttribute("filtroNombre", q == null ? "" : q);
+        model.addAttribute("filtroCategoria", categoriaId);
+        model.addAttribute("filtroStock", filtroStock);
         return "menu/index";
     }
 

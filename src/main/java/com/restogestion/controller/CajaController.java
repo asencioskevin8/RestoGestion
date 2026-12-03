@@ -52,7 +52,14 @@ public class CajaController {
         Map<Long, List<Pedido>> pedidosPorMesa = new HashMap<>();
         Map<Long, BigDecimal> totalesPorMesa = new HashMap<>();
         for (Mesa mesa : mesas) {
-            List<Pedido> pedidos = pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos);
+            List<Pedido> pedidos = pedidoRepository
+                    .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos)
+                    .stream()
+                    .filter(pedido -> mesa.getFechaApertura() == null
+                            || pedido.getFechaHora() == null
+                            || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
+                    .filter(cajaService::estaPendienteDeCobro)
+                    .toList();
             pedidosPorMesa.put(mesa.getIdMesa(), pedidos);
             totalesPorMesa.put(mesa.getIdMesa(), pedidos.stream()
                     .map(Pedido::getTotalCalculado)

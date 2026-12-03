@@ -134,6 +134,24 @@ public class PedidoService {
         return pedido;
     }
 
+    @Transactional
+    public Pedido marcarEntregado(Long idPedido, String username) {
+        Pedido pedido = pedidoRepository.findById(idPedido)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado con ID: " + idPedido));
+        if (!"LISTO".equalsIgnoreCase(pedido.getEstadoPedido())) {
+            throw new IllegalStateException("El pedido solo puede marcarse como entregado cuando está LISTO");
+        }
+        if (username != null && (pedido.getUsuarioMesero() == null
+                || !username.equals(pedido.getUsuarioMesero().getUsername()))) {
+            throw new IllegalStateException("Solo el mesero que registró el pedido puede marcarlo como entregado");
+        }
+        pedido.setEstadoPedido("ENTREGADO");
+        for (DetallePedido detalle : pedido.getDetalles()) {
+            detalle.setEstadoCocina("ENTREGADO");
+        }
+        return pedidoRepository.save(pedido);
+    }
+
     private Usuario usuarioActual() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.isAuthenticated()

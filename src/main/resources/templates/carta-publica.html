@@ -59,7 +59,11 @@
     .item strong { font-weight:800; }
     .item small { display:block; max-width:330px; margin-top:3px; color:var(--muted); font-size:11px; line-height:1.3; }
     .price { white-space:nowrap; font-weight:800; } .empty { color:var(--muted); font:13px Arial,sans-serif; }
-    .footer { margin-top:24px; padding-top:18px; border-top:1px solid var(--line); text-align:center; color:var(--muted); font-style:italic; }
+    .footer { margin-top:24px; padding:18px 8px 4px; border-top:1px solid var(--line); text-align:center; color:var(--muted); }
+    .footer-brand { color:var(--ink); font:800 16px Arial,sans-serif; }
+    .footer-meta { display:flex; justify-content:center; flex-wrap:wrap; gap:0 18px; margin-top:6px; font:12px/1.5 Arial,sans-serif; }
+    .footer-meta span + span::before { content:'·'; margin-right:18px; color:var(--coral); font-weight:800; }
+    .footer-note { display:block; margin-top:7px; font:italic 13px Georgia,'Times New Roman',serif; }
     @media (max-width:1050px) { .site-header { align-items:flex-start; } .header-nav { gap:16px; } .menu { grid-template-columns:repeat(2,minmax(0,1fr)); } .section:nth-child(3n) { border-right:1px solid var(--line); } .section:nth-child(2n) { border-right:0; } }
     @media (max-width:680px) { .site-header { display:block; padding:11px 15px 0; } .brand { min-width:0; } .header-nav { margin:10px -15px 0; padding:0 15px; gap:22px; } .price-label { display:none; } main { padding:0 14px 30px; } .hero { grid-template-columns:1fr; margin:0 -14px; padding:40px 22px 22px; min-height:410px; } .hero-art { min-height:145px; } .dish { right:2%; width:260px; } .promotion-heading { padding:13px 15px; } .promotion-cards { grid-template-columns:1fr; padding:10px; } .categories { gap:22px; margin-top:12px; } .menu { grid-template-columns:1fr; gap:24px; } .section, .section:nth-child(n) { border-right:0; border-bottom:1px solid var(--line); padding:0 2px 20px; } .section:last-child { border-bottom:0; } .item { font-size:15px; } }
   </style>
@@ -73,7 +77,14 @@
   <section id="carta" class="menu">
     <article class="section" th:each="categoria : ${categorias}" th:id="${'cat-' + categoria.idCategoria}"><h2><i class="bi" th:classappend="${categoria.nombreCategoria == 'Ceviches' ? 'bi-fish' : categoria.nombreCategoria == 'Entradas' ? 'bi-cup-hot' : categoria.nombreCategoria == 'Arroces' ? 'bi-basket' : categoria.nombreCategoria == 'Frituras' ? 'bi-fire' : categoria.nombreCategoria == 'Especiales' ? 'bi-stars' : categoria.nombreCategoria == 'Combinados' ? 'bi-bell' : categoria.nombreCategoria == 'Adicionales' ? 'bi-leaf' : 'bi-cup-straw'}" aria-hidden="true"></i><span th:text="${categoria.nombreCategoria == 'Combinados' ? 'Combos' : categoria.nombreCategoria}">Ceviches</span></h2><div class="item" th:each="producto : ${productos}" th:if="${producto.categoria != null and producto.categoria.idCategoria == categoria.idCategoria}"><div><strong th:text="${producto.nombreProducto}">Ceviche clásico</strong><small th:if="${producto.descripcion != null}" th:text="${producto.descripcion}">Descripción</small></div><span class="price" th:text="${'S/ ' + producto.precioUnitario}">S/ 28.00</span></div></article>
   </section>
-  <footer class="footer"><span>Gracias por visitarnos</span><span th:if="${configuracion != null and configuracion.direccion != null and !#strings.isEmpty(configuracion.direccion)}" th:text="' · ' + configuracion.direccion"></span><span th:if="${configuracion != null and configuracion.telefonoRedes != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="' · ' + configuracion.telefonoRedes"></span></footer>
+  <footer class="footer">
+    <div class="footer-brand" th:text="${configuracion != null and configuracion.nombreNegocio != null ? configuracion.nombreNegocio : 'Mar y Limón Cevichería'}">Mar y Limón Cevichería</div>
+    <div class="footer-meta">
+      <span th:if="${configuracion != null and configuracion.direccion != null and !#strings.isEmpty(configuracion.direccion)}" th:text="${configuracion.direccion}">Av. La Marina 1234, San Miguel, Lima</span>
+      <span th:if="${configuracion != null and configuracion.telefonoRedes != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="${configuracion.telefonoRedes}">912268166</span>
+    </div>
+    <small class="footer-note">Gracias por visitarnos</small>
+  </footer>
 </main>
 </body>
 </html>
