@@ -166,11 +166,13 @@
             return {
               id: m.idMesa,
               no: m.numeroMesa,
-              status: m.estado === 'CUENTA' ? 'En cuenta' : estadoFormateado,
+              status: m.estado === 'CUENTA'
+                ? 'Pendiente de cobro'
+                : (m.pedidoTomado ? 'Pedido tomado' : (m.estado === 'OCUPADA' ? 'Sin pedido' : estadoFormateado)),
               kind: kind,
               people: m.comensalesActuales || 0,
               capacity: m.capacidad,
-              time: m.fechaApertura ? 'Activa' : (m.estado === 'LIMPIEZA' ? 'Por limpiar' : 'Disponible'),
+              time: m.estado === 'CUENTA' ? 'Cuenta lista' : (m.pedidoTomado ? 'Puede agregar pedidos' : (m.estado === 'OCUPADA' ? 'Esperando pedido' : (m.estado === 'LIMPIEZA' ? 'Por limpiar' : 'Sin pedido'))),
               total: m.totalPedido == null ? null : Number(m.totalPedido)
             };
           });
@@ -602,7 +604,7 @@
                 </div>
                 <div class="table-info">
                   <span>Capacidad: ${t.people}/${t.capacity}</span>
-                  <span>${t.status === 'En cuenta' ? 'Cuenta lista' : t.time}</span>
+                  <span>${t.time}</span>
                 </div>
                 <button class="button" onclick="openTableDetail('${t.no}')">Ver detalle <span aria-hidden="true">→</span></button>
               </article>

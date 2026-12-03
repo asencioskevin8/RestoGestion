@@ -79,9 +79,16 @@ public class ApiController {
             resumen.put("estado", mesa.getEstado());
             resumen.put("comensalesActuales", mesa.getComensalesActuales());
             resumen.put("fechaApertura", mesa.getFechaApertura());
-            resumen.put("totalPedido", pedidoRepository
+            var pedidosSesion = pedidoRepository
                     .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos)
                     .stream()
+                    .filter(pedido -> mesa.getFechaApertura() == null
+                            || pedido.getFechaHora() == null
+                            || !pedido.getFechaHora().isBefore(mesa.getFechaApertura()))
+                    .toList();
+            resumen.put("pedidoTomado", !List.of("LIBRE", "RESERVADA", "LIMPIEZA").contains(mesa.getEstado())
+                    && !pedidosSesion.isEmpty());
+            resumen.put("totalPedido", pedidosSesion.stream()
                     .map(Pedido::getTotalCalculado)
                     .filter(java.util.Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add));

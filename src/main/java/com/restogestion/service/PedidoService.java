@@ -57,8 +57,15 @@ public class PedidoService {
     }
 
     public boolean mesaTienePedidoActivo(Long idMesa) {
+        Mesa mesa = mesaRepository.findById(idMesa).orElse(null);
+        if (mesa == null || List.of("LIBRE", "RESERVADA", "LIMPIEZA").contains(mesa.getEstado())) {
+            return false;
+        }
         return pedidoRepository.findByMesaIdMesaAndEstadoPedidoNot(idMesa, "CANCELADO").stream()
-                .anyMatch(p -> List.of("PENDIENTE", "EN_PREPARACION", "LISTO").contains(p.getEstadoPedido()));
+                .filter(p -> mesa.getFechaApertura() == null || p.getFechaHora() == null
+                        || !p.getFechaHora().isBefore(mesa.getFechaApertura()))
+                .anyMatch(p -> List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO")
+                        .contains(p.getEstadoPedido()));
     }
 
     @Transactional
