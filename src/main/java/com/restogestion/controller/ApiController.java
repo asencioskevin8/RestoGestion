@@ -32,6 +32,8 @@ public class ApiController {
     private final SesionCajaRepository sesionCajaRepository;
     private final ComprobantePagoRepository comprobantePagoRepository;
     private final ProductoService productoService;
+    private final ConfiguracionRestauranteRepository configuracionRepository;
+    private final PromocionRepository promocionRepository;
 
     public ApiController(MesaRepository mesaRepository,
                          MesaService mesaService,
@@ -43,7 +45,9 @@ public class ApiController {
                          PedidoRepository pedidoRepository,
                          SesionCajaRepository sesionCajaRepository,
                          ComprobantePagoRepository comprobantePagoRepository,
-                         ProductoService productoService) {
+                         ProductoService productoService,
+                         ConfiguracionRestauranteRepository configuracionRepository,
+                         PromocionRepository promocionRepository) {
         this.mesaRepository = mesaRepository;
         this.mesaService = mesaService;
         this.cajaService = cajaService;
@@ -55,6 +59,8 @@ public class ApiController {
         this.sesionCajaRepository = sesionCajaRepository;
         this.comprobantePagoRepository = comprobantePagoRepository;
         this.productoService = productoService;
+        this.configuracionRepository = configuracionRepository;
+        this.promocionRepository = promocionRepository;
     }
 
     // ----------------------------------------------------------
@@ -102,6 +108,53 @@ public class ApiController {
     @GetMapping("/categorias")
     public List<Categoria> getCategorias() {
         return categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc();
+    }
+
+    @GetMapping("/configuracion")
+    public ConfiguracionRestaurante getConfiguracion() {
+        return configuracionRepository.findFirstByOrderByIdConfiguracionAsc()
+                .orElseGet(() -> crearConfiguracionPorDefecto());
+    }
+
+    @PutMapping("/configuracion")
+    public ResponseEntity<?> updateConfiguracion(@RequestBody Map<String, String> body) {
+        String nombre = body == null ? null : body.get("nombreNegocio");
+        if (nombre == null || nombre.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "El nombre del negocio es obligatorio"));
+        }
+        ConfiguracionRestaurante configuracion = configuracionRepository.findFirstByOrderByIdConfiguracionAsc()
+                .orElseGet(this::crearConfiguracionPorDefecto);
+        configuracion.setNombreNegocio(nombre.trim());
+        configuracion.setDescripcion(body.get("descripcion"));
+        configuracion.setDireccion(body.get("direccion"));
+        configuracion.setTelefonoRedes(body.get("telefonoRedes"));
+        configuracion.setColorPrincipal(body.get("colorPrincipal"));
+        return ResponseEntity.ok(configuracionRepository.save(configuracion));
+    }
+
+    @GetMapping("/promociones")
+    public List<Promocion> getPromociones() {
+        return promocionRepository.findAllByOrderByFechaInicioDesc();
+    }
+
+    @PostMapping("/promociones")
+    public ResponseEntity<?> crearPromocion(@RequestBody Promocion promocion) {
+        if (promocion.getNombre() == null || promocion.getNombre().isBlank()
+                || promocion.getFechaInicio() == null || promocion.getFechaFin() == null
+                || promocion.getFechaFin().isBefore(promocion.getFechaInicio())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre y fechas válidas"));
+        }
+        promocion.setIdPromocion(null);
+        promocion.setActivo(true);
+        return ResponseEntity.ok(promocionRepository.save(promocion));
+    }
+
+    private ConfiguracionRestaurante crearConfiguracionPorDefecto() {
+        ConfiguracionRestaurante configuracion = new ConfiguracionRestaurante();
+        configuracion.setNombreNegocio("Mar y Limón Cevichería");
+        configuracion.setDescripcion("Sabores marinos preparados al momento");
+        configuracion.setColorPrincipal("#1f7660");
+        return configuracionRepository.save(configuracion);
     }
 
     @PutMapping("/productos/{id}/stock")

@@ -28,8 +28,10 @@
         <button class="nav-button" data-view="comanda"><span class="nav-icon"><i class="bi bi-receipt"></i></span> Pedidos</button>
         <button class="nav-button" data-view="cocina"><span class="nav-icon"><i class="bi bi-fire"></i></span> Cocina</button>
         <button class="nav-button" data-view="caja"><span class="nav-icon"><i class="bi bi-cash-stack"></i></span> Caja</button>
+        <button class="nav-button" data-view="carta"><span class="nav-icon"><i class="bi bi-qr-code"></i></span> Carta pública</button>
         <div class="side-nav-label">Gestión</div>
         <button class="nav-button" data-view="inventario"><span class="nav-icon"><i class="bi bi-box-seam"></i></span> Inventario</button>
+        <button class="nav-button" data-view="promociones"><span class="nav-icon"><i class="bi bi-megaphone"></i></span> Promociones</button>
         <button class="nav-button" data-view="usuarios"><span class="nav-icon"><i class="bi bi-people"></i></span> Usuarios y roles</button>
         <div class="side-nav-label">Análisis</div>
         <button class="nav-button" data-view="reportes"><span class="nav-icon"><i class="bi bi-file-earmark-bar-graph"></i></span> Reportes</button>
@@ -43,7 +45,7 @@
     <!-- ÁREA DE TRABAJO (WORKSPACE) -->
     <div class="workspace">
       <header class="topbar">
-        <div class="breadcrumb">Operaciones <span style="padding:0 7px;color:#b2bbb5">/</span> <strong id="crumb">Salón</strong></div>
+        <div class="breadcrumb"><strong>Mar y Limón Cevichería</strong><span style="padding:0 7px;color:#b2bbb5">/</span><span id="crumb">Dashboard</span></div>
         <div class="top-actions">
           <div class="today" id="today"></div>
           <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Activar modo oscuro" title="Activar modo oscuro">
@@ -70,6 +72,8 @@
 
   <!-- SCRIPT CONECTADO A SPRING BOOT -->
   <script>
+    let restaurantName = 'Mar y Limón Cevichería';
+    const publicMenuUrl = `${window.location.origin}/cliente`;
     let products = [];
     let tables = [];
     let tickets = [];
@@ -89,6 +93,8 @@
     let users = [];
     let usersLoadError = '';
     let roles = [];
+    let promotions = [];
+    let restaurantConfig = { nombreNegocio: restaurantName, descripcion: 'Sabores marinos preparados al momento' };
     let reportMethod = 'TODOS';
     let reportDesde = '';
     let reportHasta = '';
@@ -133,7 +139,7 @@
       if (syncInProgress) return false;
       syncInProgress = true;
       try {
-        const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles] = await Promise.all([
+        const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions] = await Promise.all([
           fetch('/api/mesas'),
           fetch('/api/productos'),
           fetch('/api/categorias'),
@@ -141,7 +147,9 @@
           fetch('/api/caja/resumen'),
           fetch('/api/reportes'),
           fetch('/api/usuarios'),
-          fetch('/api/roles')
+          fetch('/api/roles'),
+          fetch('/api/configuracion'),
+          fetch('/api/promociones')
         ]);
 
         if (resMesas.ok) {
@@ -206,9 +214,15 @@
           usersLoadError = 'No se pudieron cargar los usuarios activos. Vuelve a iniciar sesión como administrador o pulsa Actualizar.';
         }
         if (resRoles.ok) roles = await resRoles.json();
+        if (resConfig.ok) {
+          restaurantConfig = await resConfig.json();
+          restaurantName = restaurantConfig.nombreNegocio || restaurantName;
+          document.querySelector('.breadcrumb strong')?.replaceChildren(document.createTextNode(restaurantName));
+        }
+        if (resPromotions.ok) promotions = await resPromotions.json();
 
         renderCurrentView();
-        return [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles].every(response => response.ok);
+        return [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions].every(response => response.ok);
       } catch (err) {
         console.warn('Conectando a Spring Boot...', err);
         renderCurrentView();
@@ -237,7 +251,7 @@
       : Math.max(0, product.stock - (order.get(product.id) || 0));
 
     function categorySummary(name) {
-      const categoryProducts = products.filter(product => product.category === name);
+      const categoryProducts = products.filter(product => product.available !== false && product.category === name);
       const availableProducts = categoryProducts.filter(product => available(product) > 0).length;
       return `${name} · ${availableProducts}/${categoryProducts.length}`;
     }
@@ -252,13 +266,14 @@
     function renderDashboard() {
       const occupied = tables.filter(t => t.status === 'Ocupada').length;
       const availableTables = tables.filter(t => t.status === 'Libre').length;
-      const lowStock = products.filter(p => p.stock > 0 && p.stock <= 5);
-      const outOfStock = products.filter(p => p.stock <= 0);
+      const activeProducts = products.filter(p => p.available !== false);
+      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= 5);
+      const outOfStock = activeProducts.filter(p => p.stock <= 0);
       const pendingTickets = tickets.filter(t => t.state === 'Pendiente').length;
       const totalRec = Number(cashSummary.totalRecaudado || 0);
       const totalTables = tables.length || 0;
       const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
-      const topProducts = [...products].sort((a, b) => b.stock - a.stock).slice(0, 5);
+      const topProducts = [...activeProducts].sort((a, b) => b.stock - a.stock).slice(0, 5);
 
       return `${heading('Panel administrativo · En vivo', 'Resumen general', 'Una vista rápida para tomar decisiones sobre la operación del restaurante.', `<button class="button" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button>`)}
         <section class="dashboard-kpis" aria-label="Indicadores principales">
@@ -299,7 +314,7 @@
                 <div class="operation-row"><span><i class="bi bi-grid-3x3-gap"></i> Mesas ocupadas</span><strong>${occupied}/${totalTables}</strong></div>
                 <div class="operation-row"><span><i class="bi bi-receipt"></i> Pedidos en proceso</span><strong>${tickets.length}</strong></div>
                 <div class="operation-row"><span><i class="bi bi-wallet2"></i> Caja recaudada</span><strong>${money(totalRec)}</strong></div>
-                <div class="operation-row"><span><i class="bi bi-box-seam"></i> Productos disponibles</span><strong>${products.filter(p => p.stock > 0).length}/${products.length}</strong></div>
+              <div class="operation-row"><span><i class="bi bi-box-seam"></i> Platos activos</span><strong>${activeProducts.filter(p => p.stock > 0).length}/${activeProducts.length}</strong></div>
               </div>
               <div class="progress-label"><span>Ocupación del salón</span><strong>${occupancy}%</strong></div>
               <div class="progress-track"><span style="width:${occupancy}%"></span></div>
@@ -315,6 +330,7 @@
               <button class="quick-action" onclick="setView('cocina')"><i class="bi bi-fire"></i><span>Ver cocina</span><i class="bi bi-chevron-right"></i></button>
               <button class="quick-action" onclick="setView('caja')"><i class="bi bi-cash-coin"></i><span>Consultar caja</span><i class="bi bi-chevron-right"></i></button>
               <button class="quick-action" onclick="setView('reportes')"><i class="bi bi-file-earmark-bar-graph"></i><span>Generar reporte</span><i class="bi bi-chevron-right"></i></button>
+              <button class="quick-action" onclick="setView('carta')"><i class="bi bi-qr-code"></i><span>Ver carta pública</span><i class="bi bi-chevron-right"></i></button>
             </div>
           </article>
         </section>
@@ -330,10 +346,57 @@
           <article class="panel dashboard-panel">
             <div class="panel-head"><div><div class="panel-title">Resumen del menú</div><div class="section-note">Productos registrados por disponibilidad</div></div></div>
             <div class="panel-body">
-              <div class="mini-bars">${topProducts.length ? topProducts.map((p, i) => `<div class="mini-bar-row"><span>${p.name}</span><div class="mini-bar"><span style="width:${Math.min(100, Math.max(8, (p.stock / Math.max(...products.map(x => x.stock), 1)) * 100))}%"></span></div><strong>${p.stock}</strong></div>`).join('') : '<div class="empty">No hay productos registrados.</div>'}</div>
+              <div class="mini-bars">${topProducts.length ? topProducts.map((p, i) => `<div class="mini-bar-row"><span>${p.name}</span><div class="mini-bar"><span style="width:${Math.min(100, Math.max(8, (p.stock / Math.max(...activeProducts.map(x => x.stock), 1)) * 100))}%"></span></div><strong>${p.stock}</strong></div>`).join('') : '<div class="empty">No hay productos registrados.</div>'}</div>
             </div>
           </article>
         </section>`;
+    }
+
+    // ----------------------------------------------------------
+    // VISTA ADMINISTRATIVA: CARTA PÚBLICA
+    // ----------------------------------------------------------
+    function renderPublicMenu() {
+      const activeProducts = products.filter(p => p.available !== false && p.stock > 0);
+      return `${heading('Operación · Canal público', 'Carta pública', 'La carta se consulta desde un único enlace y puede abrirse desde cualquier dispositivo.', '<a class="button primary" href="/cliente" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir carta</a>')}
+        <section class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">${restaurantName}</div><div class="section-note">Vista publicada para comensales</div></div><span class="badge green">Activa</span></div>
+            <div class="panel-body">
+              <div class="public-menu-preview"><div class="public-menu-brand"><span class="brand-mark"><i class="bi bi-shop"></i></span><div><strong>${escapeHtml(restaurantName)}</strong><small>${escapeHtml(restaurantConfig.descripcion || 'Carta digital del restaurante')}</small></div></div><div class="public-menu-categories">${categories.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join('')}</div><div class="section-note">${activeProducts.length} platos disponibles actualmente. Los platos sin stock no se muestran al cliente.</div></div>
+              <form class="config-form" onsubmit="saveRestaurantConfig(event)"><label class="toolbar-label" for="restaurantConfigName">Nombre visible en la carta</label><div class="toolbar"><input class="input" id="restaurantConfigName" maxlength="120" required value="${escapeHtml(restaurantName)}"><button class="button primary" type="submit">Guardar identidad</button></div></form>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><div class="panel-title">Acceso por QR</div><div class="section-note">El código se mantiene estable aunque cambie la carta</div></div></div>
+            <div class="panel-body qr-card"><div class="qr-placeholder" aria-label="Vista previa del código QR"><i class="bi bi-qr-code"></i></div><code>${escapeHtml(publicMenuUrl)}</code><button class="button" onclick="copyPublicMenuLink()"><i class="bi bi-copy"></i> Copiar enlace</button></div>
+          </article>
+        </section>`;
+    }
+
+    function renderPromotions() {
+      const today = new Date().toISOString().slice(0, 10);
+      const activePromotions = promotions.filter(p => p.activo && p.fechaInicio <= today && p.fechaFin >= today);
+      return `${heading('Gestión · Comunicación', 'Promociones', 'Controla las promociones por fechas para publicarlas en la carta.', '<button class="button primary" onclick="notify(\'La creación de promociones se conectará al formulario de catálogo en la siguiente iteración.\')"><i class="bi bi-plus-circle"></i> Nueva promoción</button>')}
+        <section class="panel"><div class="panel-head"><div><div class="panel-title">Promociones de ${escapeHtml(restaurantName)}</div><div class="section-note">${activePromotions.length} vigentes hoy · ${promotions.length} registradas</div></div></div><div class="panel-body">${promotions.length ? `<div class="promotion-list">${promotions.map(p => `<div class="attention-row"><span><strong>${escapeHtml(p.nombre)}</strong><small>${escapeHtml(p.descripcion || 'Sin descripción')} · ${p.fechaInicio} al ${p.fechaFin}</small></span><span class="badge ${p.activo && p.fechaInicio <= today && p.fechaFin >= today ? 'green' : 'gold'}">${p.activo && p.fechaInicio <= today && p.fechaFin >= today ? 'Vigente' : 'Programada / cerrada'}</span></div>`).join('')}</div>` : `<div class="empty"><i class="bi bi-megaphone" style="font-size:30px;color:var(--green);display:block;margin-bottom:8px"></i><strong>Aún no hay promociones configuradas.</strong><br><span class="section-note">Aquí se podrán definir nombre, descuento, platos participantes, fecha de inicio y fecha de fin.</span></div>`}</div></section>`;
+    }
+
+    async function saveRestaurantConfig(event) {
+      event.preventDefault();
+      const nombreNegocio = document.getElementById('restaurantConfigName')?.value.trim();
+      if (!nombreNegocio) return;
+      try {
+        const response = await fetch('/api/configuracion', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...restaurantConfig, nombreNegocio }) });
+        if (!response.ok) throw new Error('No se pudo guardar la identidad.');
+        restaurantConfig = await response.json();
+        restaurantName = restaurantConfig.nombreNegocio;
+        document.querySelector('.breadcrumb strong')?.replaceChildren(document.createTextNode(restaurantName));
+        renderCurrentView();
+        notify('Identidad del restaurante actualizada.');
+      } catch (error) { notify(error.message); }
+    }
+
+    function copyPublicMenuLink() {
+      navigator.clipboard?.writeText(publicMenuUrl).then(() => notify('Enlace de la carta copiado.')).catch(() => notify(publicMenuUrl));
     }
 
     // ----------------------------------------------------------
@@ -428,7 +491,7 @@
       const items = [...order.entries()].map(([id, qty]) => ({ product: products.find(p => p.id === id), qty })).filter(x => x.product);
       const total = items.reduce((sum, item) => sum + item.product.price * item.qty, 0);
       const stockError = items.some(({ product, qty }) => qty > product.stock);
-      const filtered = products.filter(p => p.category === category);
+      const filtered = products.filter(p => p.available !== false && p.category === category);
 
       return `${heading(`Servicio · Mesa ${selectedTable}`, 'Comanda digital', 'Agrega productos y consulta su disponibilidad en inventario.', `<button class="button" onclick="setView('salon')">← Volver al salón</button>`)}
         <div class="content-grid">
@@ -526,7 +589,7 @@
       return `${heading('Experiencia del comensal', 'Tu mesa, tu pedido', 'Explora el menú y sigue tu pedido desde un solo lugar.', '<span class="badge green">Vista cliente</span>')}
         <section class="client-intro">
           <div>
-            <h2>Bienvenido a RestoGestión</h2>
+            <h2>Bienvenido a Mar y Limón Cevichería</h2>
             <p>Elige tu mesa para comenzar. Tu comanda se enviará directamente al servidor de cocina.</p>
           </div>
           <label class="toolbar-label" for="customerTable">Mesa 
@@ -623,13 +686,15 @@
     // VISTA 4: INVENTARIO Y STOCK
     // ----------------------------------------------------------
     function renderInventory() {
-      const low = products.filter(p => p.stock < 5).length;
+      const activeProducts = products.filter(p => p.available !== false);
+      const archivedProducts = products.filter(p => p.available === false);
+      const low = activeProducts.filter(p => p.stock < 5).length;
       return `${heading('Control de productos', 'Inventario y Carta', 'Consulta el stock y ajusta cantidades.', `<span class="badge ${low ? 'gold' : 'green'}">${low} con stock bajo</span>`)}
         <section class="panel">
           <div class="panel-head">
             <span class="panel-title">Catálogo de productos</span>
             <div style="display:flex;align-items:center;gap:12px;">
-              <span class="section-note">${products.length} platillos registrados</span>
+              <span class="section-note">${activeProducts.length} activos · ${archivedProducts.length} archivados</span>
               <a class="button primary" href="/menu/nuevo"><i class="bi bi-plus-circle"></i> Agregar producto</a>
             </div>
           </div>
@@ -645,7 +710,7 @@
                 </tr>
               </thead>
               <tbody>
-                ${products.map(p => `
+                ${activeProducts.map(p => `
                   <tr>
                     <td>
                       <span style="display:inline-flex;align-items:center;gap:8px;">
@@ -672,7 +737,8 @@
               </tbody>
             </table>
           </div>
-        </section>`;
+        </section>
+        ${archivedProducts.length ? `<section class="panel" style="margin-top:18px"><div class="panel-head"><div><div class="panel-title">Productos archivados</div><div class="section-note">No aparecen en pedidos ni en la carta pública</div></div><span class="badge">${archivedProducts.length}</span></div><div class="panel-body"><div class="section-note">${archivedProducts.map(p => escapeHtml(p.name)).join(' · ')}</div></div></section>` : ''}`;
     }
 
     // ----------------------------------------------------------
@@ -1263,13 +1329,13 @@
     function setView(view) {
       activeView = view;
       document.querySelectorAll('.nav-button').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
-      const names = { dashboard:'Dashboard', salon:'Salón y mesas', comanda:'Pedidos', cocina:'Cocina', inventario:'Inventario', caja:'Caja', cliente:'Cliente', usuarios:'Usuarios y roles', reportes:'Reportes' };
+      const names = { dashboard:'Dashboard', salon:'Salón y mesas', comanda:'Pedidos', cocina:'Cocina', inventario:'Inventario', caja:'Caja', carta:'Carta pública', promociones:'Promociones', cliente:'Cliente', usuarios:'Usuarios y roles', reportes:'Reportes' };
       document.getElementById('crumb').textContent = names[view];
 
       const roleEl = document.getElementById('profileRole');
       const iconEl = document.getElementById('profileIcon');
 
-      if (view === 'dashboard' || view === 'inventario' || view === 'usuarios' || view === 'reportes') {
+      if (view === 'dashboard' || view === 'inventario' || view === 'carta' || view === 'promociones' || view === 'usuarios' || view === 'reportes') {
         roleEl.textContent = 'Administrador';
         iconEl.innerHTML = '<i class="bi bi-shield-lock-fill"></i>';
       } else if (view === 'cocina') {
@@ -1294,6 +1360,8 @@
       else if (activeView === 'salon') main.innerHTML = renderSalon();
       else if (activeView === 'comanda') main.innerHTML = renderComanda();
       else if (activeView === 'inventario') main.innerHTML = renderInventory();
+      else if (activeView === 'carta') main.innerHTML = renderPublicMenu();
+      else if (activeView === 'promociones') main.innerHTML = renderPromotions();
       else if (activeView === 'cocina') main.innerHTML = renderKitchen();
       else if (activeView === 'cliente') main.innerHTML = renderCustomer();
       else if (activeView === 'usuarios') main.innerHTML = renderUsers();

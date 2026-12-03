@@ -1,6 +1,7 @@
 package com.restogestion.controller;
 
 import com.restogestion.repository.CategoriaRepository;
+import com.restogestion.repository.ConfiguracionRestauranteRepository;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.ProductoRepository;
 import com.restogestion.service.PedidoService;
@@ -19,20 +20,26 @@ public class ClienteController {
     private final CategoriaRepository categoriaRepository;
     private final MesaRepository mesaRepository;
     private final PedidoService pedidoService;
+    private final ConfiguracionRestauranteRepository configuracionRepository;
 
     public ClienteController(ProductoRepository productoRepository, CategoriaRepository categoriaRepository,
-                             MesaRepository mesaRepository, PedidoService pedidoService) {
+                             MesaRepository mesaRepository, PedidoService pedidoService,
+                             ConfiguracionRestauranteRepository configuracionRepository) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.mesaRepository = mesaRepository;
         this.pedidoService = pedidoService;
+        this.configuracionRepository = configuracionRepository;
     }
 
     @GetMapping
     public String menu(Model model) {
-        model.addAttribute("productos", productoRepository.findAll());
+        model.addAttribute("productos", productoRepository.findByDisponibleTrueOrderByNombreProductoAsc());
         model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
         model.addAttribute("mesas", mesaRepository.findAllByOrderByNumeroMesaAsc());
+        model.addAttribute("nombreNegocio", configuracionRepository.findFirstByOrderByIdConfiguracionAsc()
+                .map(configuracion -> configuracion.getNombreNegocio())
+                .orElse("Mar y Limón Cevichería"));
         return "cliente/index";
     }
 

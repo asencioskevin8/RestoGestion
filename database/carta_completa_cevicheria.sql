@@ -6,6 +6,8 @@ SET NAMES utf8mb4;
 USE restogestion;
 START TRANSACTION;
 
+-- La identidad se crea en restogestion.sql y queda lista para editarse desde el panel.
+
 INSERT INTO categorias (nombre_categoria, orden_menu, activo) VALUES
     ('Ceviches', 1, TRUE), ('Entradas', 2, TRUE), ('Arroces', 3, TRUE),
     ('Frituras', 4, TRUE), ('Especiales', 5, TRUE), ('Combinados', 6, TRUE),

@@ -91,6 +91,16 @@ h1 { margin: 0; font-size: 25px; font-weight: 720; letter-spacing: -.65px; }
 .quick-action:hover { border-color: #b9d0c1; color: var(--green); background: #fbfdfb; transform: translateX(1px); }
 .quick-action > i:first-child { color: var(--green); font-size: 14px; }
 .quick-action > i:last-child { color: #a3ada7; font-size: 11px; }
+.public-menu-preview { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: linear-gradient(135deg, #fbfdfb, #f5f8f3); }
+.public-menu-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.public-menu-brand .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; color: var(--green); background: var(--green-soft); }
+.public-menu-brand strong { display: block; font-size: 15px; }
+.public-menu-brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.public-menu-categories { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
+.qr-card { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.qr-placeholder { display: grid; place-items: center; width: 128px; height: 128px; border: 8px solid var(--ink); border-radius: 8px; color: var(--paper); background: var(--ink); font-size: 74px; }
+.qr-card code { max-width: 100%; overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
+body.dark-mode .public-menu-preview { background: #242b2b; }
 .attention-list { display: grid; gap: 0; }
 .attention-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #edf0ec; }
 .attention-row:first-child { padding-top: 0; }

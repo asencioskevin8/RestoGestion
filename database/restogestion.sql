@@ -8,6 +8,8 @@ USE restogestion;
 
 -- Desactivar temporalmente revisión de llaves foráneas para regenerar limpio
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS promociones;
+DROP TABLE IF EXISTS configuracion_restaurante;
 DROP TABLE IF EXISTS comprobantes_pago;
 DROP TABLE IF EXISTS sesiones_caja;
 DROP TABLE IF EXISTS metodos_pago;
@@ -28,6 +30,34 @@ CREATE TABLE roles (
     nombre VARCHAR(30) NOT NULL UNIQUE,
     descripcion VARCHAR(150),
     activo BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE = InnoDB;
+
+-- ----------------------------------------------------------
+-- 2. CONFIGURACION DEL NEGOCIO
+-- ----------------------------------------------------------
+CREATE TABLE configuracion_restaurante (
+    id_configuracion INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nombre_negocio VARCHAR(120) NOT NULL,
+    descripcion VARCHAR(255),
+    direccion VARCHAR(180),
+    telefono_redes VARCHAR(180),
+    color_principal VARCHAR(20) DEFAULT '#1f7660'
+) ENGINE = InnoDB;
+
+-- ----------------------------------------------------------
+-- 3. PROMOCIONES
+-- ----------------------------------------------------------
+CREATE TABLE promociones (
+    id_promocion INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    descripcion VARCHAR(255),
+    descuento DECIMAL(5,2) NOT NULL DEFAULT 0,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT chk_promociones_descuento CHECK (descuento >= 0),
+    CONSTRAINT chk_promociones_fechas CHECK (fecha_fin >= fecha_inicio),
+    INDEX idx_promociones_vigencia (activo, fecha_inicio, fecha_fin)
 ) ENGINE = InnoDB;
 
 -- ----------------------------------------------------------
@@ -216,6 +246,12 @@ INSERT INTO roles (nombre, descripcion) VALUES
     ('COCINERO', 'Monitor de preparación y despacho de pedidos'),
     ('MESERO', 'Control de mesas y toma de comandas en salón'),
     ('CLIENTE', 'Consulta del menú y pedidos por autoservicio');
+
+-- Identidad inicial editable desde el panel de administración.
+INSERT INTO configuracion_restaurante
+    (nombre_negocio, descripcion, color_principal)
+VALUES
+    ('Mar y Limón Cevichería', 'Sabores marinos preparados al momento', '#1f7660');
 
 -- Usuarios 
 -- Contraseña inicial para todos los usuarios: 1234
