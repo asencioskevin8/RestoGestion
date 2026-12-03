@@ -6,6 +6,7 @@ import com.restogestion.repository.UsuarioRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ public class UsuarioApiController {
     private final RolRepository roles;
     private final PasswordEncoder passwordEncoder;
 
+    @Autowired
     public UsuarioApiController(UsuarioRepository usuarios, RolRepository roles, PasswordEncoder passwordEncoder) {
         this.usuarios = usuarios;
         this.roles = roles;
