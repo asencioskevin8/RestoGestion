@@ -101,6 +101,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/carta", "/comprobantes/verificar/**", "/css/**", "/js/**", "/images/**", "/error").permitAll()
+                        .requestMatchers("/acceso-denegado").permitAll()
                         .requestMatchers("/menu/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/usuarios/**", "/reportes/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/mesas/nueva", "/mesas/editar/**", "/mesas/guardar", "/mesas/eliminar/**").hasRole("ADMINISTRADOR")
@@ -122,6 +123,8 @@ public class SecurityConfig {
                         .failureUrl("/login?error")
                         .permitAll()
                 )
+                .exceptionHandling(exception -> exception.accessDeniedHandler((request, response, accessDeniedException) ->
+                        response.sendRedirect("/acceso-denegado")))
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
