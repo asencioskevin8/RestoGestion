@@ -6,37 +6,56 @@
   <title th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Carta pública</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
-    :root { --ink:#173c3b; --green:#28785f; --soft:#edf7f1; --line:#dbe8df; --paper:#fffdf8; }
+    :root { --ink:#153f3d; --green:#1f7660; --coral:#e9785e; --cream:#fff8ed; --line:#e2d7c8; --muted:#6e7770; }
     * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:linear-gradient(135deg,#f4f8f3,#fffaf1); font-family:Arial,sans-serif; }
-    main { max-width:1120px; margin:auto; padding:34px 20px 50px; }
-    .hero { padding:32px; border:1px solid var(--line); border-radius:22px; background:var(--paper); box-shadow:0 12px 35px rgba(31,76,61,.08); }
-    .brand { display:flex; gap:14px; align-items:center; }
-    .logo { display:grid; place-items:center; width:50px; height:50px; border-radius:15px; color:#fff; background:var(--green); font-size:25px; }
-    h1 { margin:0; font-size:clamp(28px,5vw,48px); } h2 { margin:0 0 18px; font-size:23px; }
-    .subtitle { margin:8px 0 0; color:#668078; }
-    .promotion { margin-top:22px; padding:14px 16px; border-radius:12px; color:#694a22; background:#fff2d7; }
-    .categories { display:flex; flex-wrap:wrap; gap:9px; margin:25px 0; }
-    .category { padding:8px 14px; border:1px solid #b9d6c5; border-radius:999px; color:var(--green); background:var(--soft); font-weight:700; }
-    .menu { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
-    .section { padding:20px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.75); }
-    .section h2 { padding-bottom:10px; border-bottom:2px solid #e7a078; }
-    .item { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #edf1eb; }
-    .item:last-child { border-bottom:0; } .item small { display:block; margin-top:4px; color:#71837d; }
-    .price { white-space:nowrap; font-weight:800; } .empty { color:#71837d; }
-    @media (max-width:600px) { main { padding:16px 12px 30px; } .hero { padding:22px 16px; } .section { padding:16px; } }
+    html { scroll-behavior:smooth; }
+    body { margin:0; color:var(--ink); background:var(--cream); font-family:Georgia,'Times New Roman',serif; }
+    .site-header { position:sticky; top:0; z-index:4; display:flex; align-items:center; justify-content:space-between; gap:22px; padding:14px clamp(18px,5vw,76px); border-bottom:1px solid #eadfce; background:rgba(255,250,242,.96); backdrop-filter:blur(10px); }
+    .brand { display:flex; align-items:center; gap:10px; min-width:0; }
+    .logo { display:grid; place-items:center; flex:none; width:43px; height:43px; border-radius:50%; color:#fff; background:var(--green); font-size:21px; }
+    .brand-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(18px,2.5vw,27px); font-weight:800; letter-spacing:-.5px; }
+    .brand-sub { margin-top:2px; color:var(--coral); font:700 9px/1 Arial,sans-serif; letter-spacing:.22em; text-transform:uppercase; }
+    .header-nav { display:flex; align-items:center; gap:25px; font:700 14px Arial,sans-serif; }
+    .header-nav a { color:var(--ink); text-decoration:none; } .header-nav a:first-child { padding-bottom:6px; border-bottom:3px solid var(--coral); }
+    .price-label { padding:10px 16px; border:1px solid var(--ink); border-radius:999px; white-space:nowrap; }
+    main { max-width:1360px; margin:auto; padding:0 28px 55px; }
+    .hero { position:relative; display:grid; grid-template-columns:1fr 1fr; min-height:300px; overflow:hidden; margin:0 -28px; padding:58px clamp(28px,9vw,150px); background:radial-gradient(circle at 84% 45%,#e6a67b 0 10%,transparent 11%),linear-gradient(105deg,#fffaf1 0 46%,#f7dfbd 75%,#e8b078); }
+    .hero::after { content:'🐟'; position:absolute; right:9%; bottom:17%; color:rgba(31,118,96,.4); font-size:100px; transform:rotate(-12deg); }
+    .hero-copy { position:relative; z-index:1; align-self:center; max-width:520px; }
+    .eyebrow { color:var(--coral); font:800 14px Arial,sans-serif; letter-spacing:.2em; }
+    h1 { margin:12px 0 10px; font-size:clamp(38px,6vw,72px); line-height:.98; letter-spacing:-2px; }
+    .hero-copy p { margin:0; color:#303f3d; font:22px/1.35 Arial,sans-serif; }
+    .wave { display:block; width:100px; margin-top:20px; color:var(--coral); font-size:38px; transform:rotate(-6deg); }
+    .hero-art { position:relative; min-height:210px; }
+    .dish { position:absolute; right:8%; top:9%; display:grid; place-items:center; width:min(330px,80%); aspect-ratio:1.45; border-radius:50%; color:#f3b28b; background:radial-gradient(circle at 50% 45%,#f4a67b 0 23%,#f8d8a5 24% 52%,#d9b08a 53% 58%,#fff7e8 59%); box-shadow:0 17px 25px rgba(100,63,32,.2); font-size:56px; transform:rotate(-10deg); }
+    .promotion { position:relative; z-index:2; margin:18px auto 0; padding:14px 18px; max-width:900px; border:1px solid #f0c789; border-radius:12px; color:#70491e; background:#fff0cf; font:14px Arial,sans-serif; }
+    .promotion div { margin-top:5px; }
+    .categories { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin:24px 0 32px; }
+    .category { padding:11px 21px; border:1px solid #568377; border-radius:999px; color:var(--ink); background:transparent; font:700 14px Arial,sans-serif; }
+    .category:first-child { border-color:var(--coral); color:#fff; background:var(--coral); box-shadow:0 4px 10px rgba(233,120,94,.25); }
+    .menu { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px; }
+    .section { padding:0 20px 22px; border-right:1px solid #d7c7b5; }
+    .section:nth-child(3n) { border-right:0; }
+    .section h2 { display:flex; align-items:center; gap:11px; margin:0 0 13px; color:var(--ink); font-size:26px; letter-spacing:-.5px; }
+    .section h2::after { content:''; flex:1; height:2px; background:var(--coral); opacity:.7; }
+    .item { display:flex; justify-content:space-between; gap:18px; padding:8px 0; font:17px/1.25 Arial,sans-serif; }
+    .item small { display:block; max-width:330px; margin-top:4px; color:var(--muted); font-size:11px; line-height:1.35; }
+    .price { white-space:nowrap; font-weight:700; } .empty { color:var(--muted); font:13px Arial,sans-serif; }
+    .footer { margin-top:38px; padding-top:22px; border-top:1px solid #d7c7b5; text-align:center; color:var(--muted); font-style:italic; }
+    @media (max-width:900px) { .menu { grid-template-columns:repeat(2,minmax(0,1fr)); } .section:nth-child(3n) { border-right:1px solid #d7c7b5; } .section:nth-child(2n) { border-right:0; } }
+    @media (max-width:650px) { .site-header { padding:12px 15px; } .header-nav { display:none; } main { padding:0 14px 35px; } .hero { grid-template-columns:1fr; margin:0 -14px; padding:42px 25px 25px; min-height:420px; } .hero-art { min-height:130px; } .dish { right:5%; top:0; width:240px; } .hero::after { right:10%; bottom:5%; } .menu { grid-template-columns:1fr; gap:25px; } .section, .section:nth-child(n) { border-right:0; border-bottom:1px solid #d7c7b5; padding:0 3px 20px; } .section:last-child { border-bottom:0; } .price-label { display:none; } }
   </style>
 </head>
 <body>
+<header class="site-header"><div class="brand"><div class="logo"><i class="bi bi-shop"></i></div><div><div class="brand-name" th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Mar y Limón Cevichería</div><div class="brand-sub">Cevichería peruana</div></div></div><nav class="header-nav"><a href="#carta">Nuestra carta</a><a href="#carta">Especialidades</a><span class="price-label">Precios en soles</span></nav></header>
 <main>
-  <header class="hero">
-    <div class="brand"><div class="logo"><i class="bi bi-shop"></i></div><div><h1 th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Mar y Limón Cevichería</h1><p class="subtitle" th:text="${configuracion != null && configuracion.descripcion != null ? configuracion.descripcion : 'Carta digital del restaurante'}">Sabores marinos preparados al momento</p></div></div>
-    <div th:if="${!promociones.isEmpty()}" class="promotion"><strong><i class="bi bi-megaphone"></i> Promociones vigentes</strong><div th:each="promocion : ${promociones}" th:text="${promocion.nombre + ' · ' + (promocion.descripcion != null ? promocion.descripcion : '')}">Promoción</div></div>
-  </header>
+  <header class="hero"><div class="hero-copy"><div class="eyebrow">FRESCO · PERUANO · HECHO AL MOMENTO</div><h1 th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Mar y Limón Cevichería</h1><p th:text="${configuracion != null && configuracion.descripcion != null ? configuracion.descripcion : 'Descubre nuestra carta de sabores marinos.'}">Descubre nuestra carta de sabores marinos.</p><span class="wave">〰</span></div><div class="hero-art"><div class="dish"><i class="bi bi-egg-fried"></i></div></div></header>
+  <div th:if="${!promociones.isEmpty()}" class="promotion"><strong><i class="bi bi-megaphone"></i> Promociones vigentes</strong><div th:each="promocion : ${promociones}" th:text="${promocion.nombre + ' · ' + (promocion.descripcion != null ? promocion.descripcion : '')}">Promoción</div></div>
   <nav class="categories" aria-label="Categorías de la carta"><span class="category" th:each="categoria : ${categorias}" th:text="${categoria.nombreCategoria}">Ceviches</span></nav>
-  <section class="menu">
+  <section id="carta" class="menu">
     <article class="section" th:each="categoria : ${categorias}"><h2 th:text="${categoria.nombreCategoria}">Ceviches</h2><div class="item" th:each="producto : ${productos}" th:if="${producto.categoria != null and producto.categoria.idCategoria == categoria.idCategoria}"><div><strong th:text="${producto.nombreProducto}">Ceviche clásico</strong><small th:if="${producto.descripcion != null}" th:text="${producto.descripcion}">Descripción</small></div><span class="price" th:text="${'S/ ' + producto.precioUnitario}">S/ 28.00</span></div></article>
   </section>
+  <footer class="footer">Propuesta de carta · Precios referenciales</footer>
 </main>
 </body>
 </html>
