@@ -71,7 +71,7 @@
   </div>
 
   <!-- SCRIPT CONECTADO A SPRING BOOT -->
-  <script>
+  <script th:inline="none">
     let restaurantName = 'Mar y Limón Cevichería';
     const publicMenuUrl = `${window.location.origin}/carta`;
     let products = [];
