@@ -6,6 +6,7 @@ import com.restogestion.entity.Pedido;
 import com.restogestion.entity.Producto;
 import com.restogestion.entity.Usuario;
 import com.restogestion.repository.MesaRepository;
+import com.restogestion.repository.ComprobantePagoRepository;
 import com.restogestion.repository.PedidoRepository;
 import com.restogestion.repository.ProductoRepository;
 import com.restogestion.repository.UsuarioRepository;
@@ -25,15 +26,18 @@ public class PedidoService {
     private final MesaRepository mesaRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ComprobantePagoRepository comprobantePagoRepository;
 
     public PedidoService(PedidoRepository pedidoRepository,
                          MesaRepository mesaRepository,
                          ProductoRepository productoRepository,
-                         UsuarioRepository usuarioRepository) {
+                         UsuarioRepository usuarioRepository,
+                         ComprobantePagoRepository comprobantePagoRepository) {
         this.pedidoRepository = pedidoRepository;
         this.mesaRepository = mesaRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.comprobantePagoRepository = comprobantePagoRepository;
     }
 
     public List<Pedido> listarPedidosPorEstado(String estado) {
@@ -150,6 +154,53 @@ public class PedidoService {
             detalle.setEstadoCocina("ENTREGADO");
         }
         return pedidoRepository.save(pedido);
+    }
+
+    /**
+     * Cancela una comanda activa desde administración y devuelve al inventario
+     * las unidades que habían sido reservadas para sus detalles.
+     */
+    @Transactional
+    public Pedido cancelarPedido(Long idPedido) {
+        Pedido pedido = pedidoRepository.findById(idPedido)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado con ID: " + idPedido));
+
+        if (!List.of("PENDIENTE", "EN_PREPARACION", "LISTO").contains(pedido.getEstadoPedido())) {
+            throw new IllegalStateException("Solo se pueden cancelar pedidos pendientes, en preparación o listos");
+        }
+        if (comprobantePagoRepository.findByPedidoIdPedido(idPedido).isPresent()
+                || comprobantePagoRepository.existsByPedidosIncluidosIdPedido(idPedido)) {
+            throw new IllegalStateException("El pedido ya está incluido en un comprobante y no se puede cancelar");
+        }
+
+        for (DetallePedido detalle : pedido.getDetalles()) {
+            Producto producto = detalle.getProducto();
+            if (producto != null && Boolean.TRUE.equals(producto.getControlaStock())) {
+                BigDecimal stockActual = producto.getStockActual() == null
+                        ? BigDecimal.ZERO : producto.getStockActual();
+                producto.setStockActual(stockActual.add(detalle.getCantidad()));
+                producto.setDisponible(true);
+                productoRepository.save(producto);
+            }
+            detalle.setEstadoCocina("CANCELADO");
+        }
+
+        pedido.setEstadoPedido("CANCELADO");
+        Pedido cancelado = pedidoRepository.save(pedido);
+
+        if (pedido.getMesa() != null) {
+            List<Pedido> activos = pedidoRepository
+                    .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(
+                            pedido.getMesa().getIdMesa(),
+                            List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"));
+            if (activos.isEmpty()) {
+                pedido.getMesa().setEstado("LIBRE");
+                pedido.getMesa().setComensalesActuales(0);
+                pedido.getMesa().setFechaApertura(null);
+                mesaRepository.save(pedido.getMesa());
+            }
+        }
+        return cancelado;
     }
 
     private Usuario usuarioActual() {

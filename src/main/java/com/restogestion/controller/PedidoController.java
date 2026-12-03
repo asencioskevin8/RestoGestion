@@ -48,6 +48,7 @@ public class PedidoController {
         LocalDateTime inicio = LocalDate.now().atStartOfDay();
         LocalDateTime fin = inicio.plusDays(1);
         boolean esMesero = tieneRol(authentication, "ROLE_MESERO");
+        boolean esAdministrador = tieneRol(authentication, "ROLE_ADMINISTRADOR");
         String username = esMesero && authentication != null ? authentication.getName() : null;
         String estadoConsulta = "TODOS".equals(filtro) ? null : filtro;
         List<Pedido> pedidosDelDia = pedidoService.listarPedidosDelDia(inicio, fin, null, username);
@@ -57,6 +58,7 @@ public class PedidoController {
         model.addAttribute("pedidos", pedidos);
         model.addAttribute("estadoFiltro", filtro);
         model.addAttribute("esMesero", esMesero);
+        model.addAttribute("esAdministrador", esAdministrador);
         model.addAttribute("fechaConsulta", LocalDate.now());
         Map<String, Long> conteoEstados = new LinkedHashMap<>();
         conteoEstados.put("TOTAL", (long) pedidosDelDia.size());
@@ -65,8 +67,7 @@ public class PedidoController {
         conteoEstados.put("LISTO", pedidosDelDia.stream().filter(p -> "LISTO".equals(p.getEstadoPedido())).count());
         conteoEstados.put("ENTREGADO", pedidosDelDia.stream().filter(p -> "ENTREGADO".equals(p.getEstadoPedido())).count());
         model.addAttribute("conteoEstados", conteoEstados);
-        model.addAttribute("puedeCrearPedido", tieneRol(authentication, "ROLE_ADMINISTRADOR")
-                || tieneRol(authentication, "ROLE_MESERO"));
+        model.addAttribute("puedeCrearPedido", esMesero);
         return "pedidos/index";
     }
 
@@ -131,5 +132,17 @@ public class PedidoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/pedidos?estado=LISTO";
+    }
+
+    @PostMapping("/cancelar")
+    public String cancelarPedido(@RequestParam Long idPedido, RedirectAttributes flash) {
+        try {
+            Pedido pedido = pedidoService.cancelarPedido(idPedido);
+            flash.addFlashAttribute("mensaje", "Pedido #" + pedido.getIdPedido()
+                    + " cancelado. El stock fue devuelto al inventario.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/pedidos";
     }
 }

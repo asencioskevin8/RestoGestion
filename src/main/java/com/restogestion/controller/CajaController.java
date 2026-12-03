@@ -43,16 +43,14 @@ public class CajaController {
 
     @GetMapping
     public String resumen(Model model) {
-        // Se filtra sobre la misma lista que utiliza el mapa del salón para
-        // mantener ambos módulos sincronizados aunque la consulta derivada
-        // de JPA no devuelva el ENUM CUENTA en alguna instancia desplegada.
-        List<Mesa> mesas = mesaRepository.findAllByOrderByNumeroMesaAsc().stream()
-                .filter(mesa -> "CUENTA".equalsIgnoreCase(mesa.getEstado()))
-                .toList();
+        // Caja puede cobrar cualquier mesa que tenga pedidos pendientes. No se
+        // exige que el estado visual ya sea CUENTA: así se evita bloquear el
+        // cobro cuando el mesero aún no solicitó la cuenta desde el mapa.
+        List<Mesa> todasLasMesas = mesaRepository.findAllByOrderByNumeroMesaAsc();
         List<String> estadosActivos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
         Map<Long, List<Pedido>> pedidosPorMesa = new HashMap<>();
         Map<Long, BigDecimal> totalesPorMesa = new HashMap<>();
-        for (Mesa mesa : mesas) {
+        for (Mesa mesa : todasLasMesas) {
             List<Pedido> pedidos = pedidoRepository
                     .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos)
                     .stream()
@@ -67,6 +65,9 @@ public class CajaController {
                     .filter(java.util.Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add));
         }
+        List<Mesa> mesas = todasLasMesas.stream()
+                .filter(mesa -> !pedidosPorMesa.getOrDefault(mesa.getIdMesa(), List.of()).isEmpty())
+                .toList();
         var sesion = cajaService.obtenerSesionActiva().orElse(null);
         model.addAttribute("sesion", sesion);
         model.addAttribute("saldoEsperado", sesion == null ? BigDecimal.ZERO : cajaService.calcularSaldoEsperado(sesion));
@@ -90,10 +91,12 @@ public class CajaController {
                          @RequestParam(required = false) String nombreCliente,
                          @RequestParam(required = false) String direccionCliente,
                          @RequestParam(required = false) BigDecimal montoRecibido,
+                         @RequestParam(required = false) Long idPedidoSeleccionado,
                          RedirectAttributes flash) {
         try {
             var comprobante = cajaService.registrarCobro(numeroMesa, tipoComprobante, metodoPago,
-                    tipoDocumentoCliente, numeroDocumentoCliente, nombreCliente, direccionCliente, montoRecibido);
+                    tipoDocumentoCliente, numeroDocumentoCliente, nombreCliente, direccionCliente,
+                    montoRecibido, idPedidoSeleccionado);
             return "redirect:/caja/comprobante/" + comprobante.getIdComprobante();
         } catch (IllegalArgumentException | IllegalStateException e) {
             flash.addFlashAttribute("error", e.getMessage());

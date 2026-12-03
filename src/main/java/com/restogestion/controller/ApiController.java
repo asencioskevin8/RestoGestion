@@ -347,6 +347,7 @@ public class ApiController {
         public String nombreCliente;
         public String direccionCliente;
         public BigDecimal montoRecibido;
+        public Long idPedidoSeleccionado;
     }
 
     public static class CierreCajaRequest {
@@ -363,7 +364,8 @@ public class ApiController {
             ComprobantePago comprobante = cajaService.registrarCobro(
                     req.numeroMesa, req.tipoComprobante, req.metodoPago,
                     req.tipoDocumentoCliente, req.numeroDocumentoCliente,
-                    req.nombreCliente, req.direccionCliente, req.montoRecibido);
+                    req.nombreCliente, req.direccionCliente, req.montoRecibido,
+                    req.idPedidoSeleccionado);
             return ResponseEntity.ok(Map.of(
                     "idComprobante", comprobante.getIdComprobante(),
                     "comprobante", comprobante.getSerie() + "-" + String.format("%06d", comprobante.getNumero()),

@@ -6,6 +6,7 @@ import com.restogestion.entity.Producto;
 import com.restogestion.entity.Usuario;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.PedidoRepository;
+import com.restogestion.repository.ComprobantePagoRepository;
 import com.restogestion.repository.ProductoRepository;
 import com.restogestion.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 class PedidoServiceTest {
@@ -27,6 +29,7 @@ class PedidoServiceTest {
     private MesaRepository mesaRepository;
     private ProductoRepository productoRepository;
     private UsuarioRepository usuarioRepository;
+    private ComprobantePagoRepository comprobantePagoRepository;
     private PedidoService service;
     private Mesa mesa;
     private Producto producto;
@@ -37,7 +40,9 @@ class PedidoServiceTest {
         mesaRepository = mock(MesaRepository.class);
         productoRepository = mock(ProductoRepository.class);
         usuarioRepository = mock(UsuarioRepository.class);
-        service = new PedidoService(pedidoRepository, mesaRepository, productoRepository, usuarioRepository);
+        comprobantePagoRepository = mock(ComprobantePagoRepository.class);
+        service = new PedidoService(pedidoRepository, mesaRepository, productoRepository, usuarioRepository,
+                comprobantePagoRepository);
 
         mesa = new Mesa("M01", 4);
         mesa.setIdMesa(1L);
@@ -59,6 +64,8 @@ class PedidoServiceTest {
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(mesaRepository.save(any(Mesa.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(productoRepository.save(any(Producto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(comprobantePagoRepository.findByPedidoIdPedido(anyLong())).thenReturn(Optional.empty());
+        when(comprobantePagoRepository.existsByPedidosIncluidosIdPedido(anyLong())).thenReturn(false);
     }
 
     @AfterEach
@@ -101,5 +108,26 @@ class PedidoServiceTest {
 
         assertEquals("La operación requiere autenticación", error.getMessage());
         verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void cancelarPedidoDevuelveStockYLiberaMesaSiNoQuedanPedidosActivos() {
+        Pedido pedido = new Pedido();
+        pedido.setIdPedido(11L);
+        pedido.setMesa(mesa);
+        pedido.setEstadoPedido("PENDIENTE");
+        pedido.addDetalle(new com.restogestion.entity.DetallePedido(producto, BigDecimal.ONE, null));
+        when(pedidoRepository.findById(11L)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(eq(1L), anyList()))
+                .thenReturn(List.of());
+
+        Pedido cancelado = service.cancelarPedido(11L);
+
+        assertEquals("CANCELADO", cancelado.getEstadoPedido());
+        assertEquals(BigDecimal.valueOf(4), producto.getStockActual());
+        assertEquals("CANCELADO", cancelado.getDetalles().get(0).getEstadoCocina());
+        assertEquals("LIBRE", mesa.getEstado());
+        verify(productoRepository).save(producto);
+        verify(mesaRepository).save(mesa);
     }
 }

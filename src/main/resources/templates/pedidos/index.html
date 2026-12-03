@@ -126,7 +126,7 @@
                             <th>Observaciones</th>
                             <th>Estado</th>
                             <th>Total (S/)</th>
-                            <th th:if="${esMesero}">Acciones</th>
+                            <th th:if="${esMesero || esAdministrador}">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -145,6 +145,7 @@
                                 <span class="badge bg-info text-dark" th:if="${ped.estadoPedido == 'EN_PREPARACION'}">EN PREPARACIÓN</span>
                                 <span class="badge bg-success" th:if="${ped.estadoPedido == 'LISTO'}">LISTO</span>
                                 <span class="badge bg-secondary" th:if="${ped.estadoPedido == 'ENTREGADO'}">ENTREGADO</span>
+                                <span class="badge bg-danger" th:if="${ped.estadoPedido == 'CANCELADO'}">CANCELADO</span>
                             </td>
                             <td class="fw-bold text-primary" th:text="${'S/ ' + #numbers.formatDecimal(ped.totalCalculado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
                             <td th:if="${esMesero}">
@@ -155,9 +156,19 @@
                                 </form>
                                 <span th:unless="${ped.estadoPedido == 'LISTO'}" class="text-muted small">—</span>
                             </td>
+                            <td th:if="${esAdministrador}">
+                                <form th:if="${ped.estadoPedido == 'PENDIENTE' or ped.estadoPedido == 'EN_PREPARACION' or ped.estadoPedido == 'LISTO'}"
+                                      th:action="@{/pedidos/cancelar}" method="post" class="d-inline"
+                                      onsubmit="return confirm('¿Cancelar este pedido? El stock será devuelto al inventario.');">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="hidden" name="idPedido" th:value="${ped.idPedido}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Cancelar pedido</button>
+                                </form>
+                                <span th:unless="${ped.estadoPedido == 'PENDIENTE' or ped.estadoPedido == 'EN_PREPARACION' or ped.estadoPedido == 'LISTO'}" class="text-muted small">No disponible</span>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(pedidos)}">
-                            <td th:attr="colspan=${esMesero ? 9 : 8}" class="text-center text-muted py-4">No hay pedidos del día en este estado.</td>
+                            <td th:attr="colspan=${esMesero || esAdministrador ? 9 : 8}" class="text-center text-muted py-4">No hay pedidos del día en este estado.</td>
                         </tr>
                     </tbody>
                 </table>

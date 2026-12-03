@@ -139,15 +139,37 @@ class CajaServiceTest {
     }
 
     @Test
-    void registrarCobroRechazaMesaQueAunNoEstaEnCuenta() {
+    void registrarCobroPermiteCobrarMesaConPedidosPendientes() {
         mesa.setEstado("OCUPADA");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () ->
-                service.registrarCobro("M01", "BOLETA_SIMPLE", "EFECTIVO",
-                        null, null, null, null, BigDecimal.valueOf(100)));
+        ComprobantePago comprobante = service.registrarCobro(
+                "M01", "BOLETA_SIMPLE", "EFECTIVO",
+                null, null, null, null, BigDecimal.valueOf(100));
 
-        assertEquals("La mesa M01 no está pendiente de cobro", error.getMessage());
-        verify(comprobanteRepository, never()).save(any(ComprobantePago.class));
+        assertEquals(BigDecimal.valueOf(100), comprobante.getImporteTotal());
+        verify(comprobanteRepository).save(comprobante);
+    }
+
+    @Test
+    void registrarCobroPuedeSepararUnPedidoDeLaMesa() {
+        Pedido segundoPedido = new Pedido();
+        segundoPedido.setIdPedido(10L);
+        segundoPedido.setMesa(mesa);
+        segundoPedido.setEstadoPedido("LISTO");
+        segundoPedido.setTotalCalculado(BigDecimal.valueOf(40));
+        when(pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(eq(1L), anyList()))
+                .thenReturn(List.of(pedido, segundoPedido));
+        when(comprobanteRepository.findByPedidoIdPedido(10L)).thenReturn(Optional.empty());
+        when(comprobanteRepository.existsByPedidosIncluidosIdPedido(10L)).thenReturn(false);
+
+        ComprobantePago comprobante = service.registrarCobro(
+                "M01", "BOLETA_SIMPLE", "EFECTIVO",
+                null, null, null, null, BigDecimal.valueOf(100), 10L);
+
+        assertEquals(BigDecimal.valueOf(40), comprobante.getImporteTotal());
+        assertEquals(1, comprobante.getPedidosIncluidos().size());
+        assertEquals(10L, comprobante.getPedido().getIdPedido());
+        assertEquals("CUENTA", mesa.getEstado());
     }
 
     @Test

@@ -95,6 +95,15 @@ public class CajaService {
                                           String tipoDocumentoCliente, String numeroDocumentoCliente,
                                           String nombreCliente, String direccionCliente,
                                           BigDecimal montoRecibido) {
+        return registrarCobro(numeroMesa, tipoComprobante, metodoNombre, tipoDocumentoCliente,
+                numeroDocumentoCliente, nombreCliente, direccionCliente, montoRecibido, null);
+    }
+
+    @Transactional
+    public ComprobantePago registrarCobro(String numeroMesa, String tipoComprobante, String metodoNombre,
+                                          String tipoDocumentoCliente, String numeroDocumentoCliente,
+                                          String nombreCliente, String direccionCliente,
+                                          BigDecimal montoRecibido, Long idPedidoSeleccionado) {
         if (numeroMesa == null || numeroMesa.isBlank()) {
             throw new IllegalArgumentException("La mesa es obligatoria");
         }
@@ -103,10 +112,6 @@ public class CajaService {
         }
         Mesa mesa = mesaRepository.findByNumeroMesa(numeroMesa)
                 .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada: " + numeroMesa));
-        if (!"CUENTA".equalsIgnoreCase(mesa.getEstado())) {
-            throw new IllegalStateException("La mesa " + numeroMesa + " no está pendiente de cobro");
-        }
-
         List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
         List<Pedido> pedidosRegistrados = new java.util.ArrayList<>(pedidoRepository
                 .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosValidos)
@@ -121,15 +126,24 @@ public class CajaService {
             pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
                     .ifPresent(pedidosRegistrados::add);
         }
-        List<Pedido> pedidos = pedidosRegistrados.stream()
+        List<Pedido> pedidosSeleccionados = pedidosRegistrados.stream()
                 .filter(this::estaPendienteDeCobro)
                 .toList();
-        if (pedidos.isEmpty()) {
+        if (idPedidoSeleccionado != null) {
+            pedidosSeleccionados = pedidosSeleccionados.stream()
+                    .filter(pedido -> idPedidoSeleccionado.equals(pedido.getIdPedido()))
+                    .toList();
+            if (pedidosSeleccionados.isEmpty()) {
+                throw new IllegalStateException("El pedido seleccionado no pertenece a esta cuenta o ya fue cobrado");
+            }
+        }
+        if (pedidosSeleccionados.isEmpty()) {
             throw new IllegalStateException(pedidosRegistrados.isEmpty()
                     ? "No hay pedidos pendientes de cobro para la mesa " + numeroMesa
                     : "El pedido ya tiene un comprobante registrado");
         }
-        Pedido pedido = pedidos.get(pedidos.size() - 1);
+        List<Pedido> pedidosCobrados = pedidosSeleccionados;
+        Pedido pedido = pedidosCobrados.get(pedidosCobrados.size() - 1);
 
         SesionCaja sesion = obtenerSesionActiva()
                 .orElseThrow(() -> new IllegalStateException("No existe una sesión de caja ABIERTA actualmente."));
@@ -140,7 +154,7 @@ public class CajaService {
             throw new IllegalArgumentException("El método de pago no está disponible");
         }
 
-        BigDecimal total = pedidos.stream()
+        BigDecimal total = pedidosCobrados.stream()
                 .map(Pedido::getTotalCalculado)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
@@ -178,7 +192,7 @@ public class CajaService {
 
         ComprobantePago comprobante = new ComprobantePago();
         comprobante.setPedido(pedido);
-        comprobante.setPedidosIncluidos(new LinkedHashSet<>(pedidos));
+        comprobante.setPedidosIncluidos(new LinkedHashSet<>(pedidosCobrados));
         comprobante.setSesionCaja(sesion);
         comprobante.setMetodoPago(metodo);
         comprobante.setTipoComprobante(tipo);
@@ -199,14 +213,26 @@ public class CajaService {
         sesion.setTotalVentas(sesion.getTotalVentas().add(total));
         sesionCajaRepository.save(sesion);
 
-        // Liberar mesa a estado LIMPIEZA
-        mesa.setEstado("LIMPIEZA");
-        mesa.setComensalesActuales(0);
-        mesa.setFechaApertura(null);
-        mesaRepository.save(mesa);
+        pedidosCobrados.forEach(p -> p.setEstadoPedido("ENTREGADO"));
+        pedidoRepository.saveAll(pedidosCobrados);
 
-        pedidos.forEach(p -> p.setEstadoPedido("ENTREGADO"));
-        pedidoRepository.saveAll(pedidos);
+        boolean quedanPedidosPendientes = pedidosRegistrados.stream()
+                .filter(pedidoRegistrado -> !pedidosCobrados.contains(pedidoRegistrado))
+                .anyMatch(this::estaPendienteDeCobro);
+        if (quedanPedidosPendientes) {
+            // La mesa sigue activa porque todavía quedan pedidos por cobrar.
+            // Se conserva CUENTA si ya se había solicitado la cuenta; de lo
+            // contrario permanece OCUPADA para permitir pedidos adicionales.
+            if (!"CUENTA".equalsIgnoreCase(mesa.getEstado())) {
+                mesa.setEstado("OCUPADA");
+            }
+        } else {
+            // Solo se libera la mesa cuando ya no quedan pedidos pendientes.
+            mesa.setEstado("LIMPIEZA");
+            mesa.setComensalesActuales(0);
+            mesa.setFechaApertura(null);
+        }
+        mesaRepository.save(mesa);
 
         return comprobante;
     }

@@ -30,12 +30,12 @@
 
   <div class="card shadow-sm mb-4"><div class="card-body">
     <h2 class="h5">Mesas pendientes de cobro</h2>
-    <div th:if="${#lists.isEmpty(mesas)}" class="text-muted">No hay mesas en estado CUENTA.</div>
+    <div th:if="${#lists.isEmpty(mesas)}" class="text-muted">No hay mesas con pedidos pendientes de cobro.</div>
     <div class="row g-4" th:if="${!#lists.isEmpty(mesas)}">
       <div class="col-lg-6" th:each="mesa : ${mesas}">
-        <div class="billing-card bg-white p-3 h-100" th:id="${'cobro-' + mesa.numeroMesa}">
+        <div class="billing-card bg-white p-3 h-100" th:id="${'cobro-' + mesa.numeroMesa}" th:with="pedidos=${pedidosPorMesa[mesa.idMesa]}">
           <h3 class="h6" th:text="${mesa.numeroMesa}">M01</h3>
-          <div th:with="pedidos=${pedidosPorMesa[mesa.idMesa]}" class="mb-3">
+          <div class="mb-3">
             <div class="small text-muted mb-1" th:if="${pedidos != null and !#lists.isEmpty(pedidos)}">Pedidos acumulados</div>
             <div th:each="pedido : ${pedidos}" th:if="${pedidos != null}">
               <div class="small text-muted" th:text="${'Pedido #' + pedido.idPedido + ' · ' + pedido.estadoPedido}">Pedido #1 · LISTO</div>
@@ -46,6 +46,20 @@
 
           <form th:action="@{/caja/cobrar}" method="post" onsubmit="return prepararComprobante(this)">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="numeroMesa" th:value="${mesa.numeroMesa}">
+            <label class="form-label">Modalidad de cobro</label>
+            <select class="form-select mb-2" name="modoCobro" onchange="configurarModoCobro(this.form)">
+              <option value="CUENTA_UNICA">Una sola cuenta</option>
+              <option value="POR_PEDIDO" th:if="${pedidos != null and #lists.size(pedidos) > 1}">Cuentas separadas por pedido</option>
+            </select>
+            <div class="pedido-separado d-none mb-3">
+              <label class="form-label">Pedido a cobrar</label>
+              <select class="form-select" name="idPedidoSeleccionado" disabled>
+                <option value="">Selecciona un pedido</option>
+                <option th:each="pedido : ${pedidos}" th:value="${pedido.idPedido}"
+                        th:text="${'Pedido #' + pedido.idPedido + ' · S/ ' + pedido.totalCalculado}">Pedido #1</option>
+              </select>
+              <small class="text-muted">Se emitirá un comprobante para este pedido. Repite el proceso para los demás pedidos de la mesa.</small>
+            </div>
             <label class="form-label">Tipo de comprobante</label>
             <select class="form-select mb-3" name="tipoComprobante" onchange="configurarComprobante(this.form)"><option value="BOLETA_SIMPLE">Boleta simple</option><option value="BOLETA_DNI">Boleta con DNI</option><option value="FACTURA">Factura</option></select>
 
@@ -65,7 +79,7 @@
     </div>
   </div></div>
 
-  <div class="card shadow-sm mb-4"><div class="card-body"><h2 class="h5">Pedidos pendientes de cobro</h2><p class="small text-muted">Selecciona “Cobrar mesa” para incluir todos los pedidos aún no cobrados de esa mesa. Los comprobantes ya emitidos no se vuelven a sumar.</p><div th:if="${#lists.isEmpty(pedidosActivos)}" class="text-muted">No hay pedidos pendientes de cobro.</div><div class="table-responsive" th:if="${!#lists.isEmpty(pedidosActivos)}"><table class="table table-sm align-middle mb-0"><thead><tr><th>Pedido</th><th>Mesa</th><th>Registrado por</th><th>Rol</th><th>Estado</th><th>Total</th><th>Acción</th></tr></thead><tbody><tr th:each="pedido : ${pedidosActivos}"><td th:text="${pedido.idPedido}">1</td><td th:text="${pedido.mesa != null ? pedido.mesa.numeroMesa : 'Cliente'}">M01</td><td th:text="${pedido.usuarioMesero != null ? pedido.usuarioMesero.nombreCompleto : 'No asignado'}">Usuario</td><td th:text="${pedido.usuarioMesero != null ? pedido.usuarioMesero.rol.nombre : '-'}">ROL</td><td th:text="${pedido.estadoPedido}">PENDIENTE</td><td th:text="${'S/ ' + pedido.totalCalculado}">S/ 0.00</td><td><a th:if="${pedido.mesa != null and mesasConCobro.contains(pedido.mesa.idMesa)}" class="btn btn-sm btn-outline-primary" th:href="${'#cobro-' + pedido.mesa.numeroMesa}">Cobrar mesa</a><span th:unless="${pedido.mesa != null and mesasConCobro.contains(pedido.mesa.idMesa)}" class="text-muted small">Solicitar cuenta</span></td></tr></tbody></table></div></div></div>
+  <div class="card shadow-sm mb-4"><div class="card-body"><h2 class="h5">Pedidos pendientes de cobro</h2><p class="small text-muted">Usa “Una sola cuenta” para cobrar todos los pedidos pendientes de la mesa, o “Cuentas separadas por pedido” para emitir un comprobante independiente por cada comanda.</p><div th:if="${#lists.isEmpty(pedidosActivos)}" class="text-muted">No hay pedidos pendientes de cobro.</div><div class="table-responsive" th:if="${!#lists.isEmpty(pedidosActivos)}"><table class="table table-sm align-middle mb-0"><thead><tr><th>Pedido</th><th>Mesa</th><th>Registrado por</th><th>Rol</th><th>Estado</th><th>Total</th><th>Acción</th></tr></thead><tbody><tr th:each="pedido : ${pedidosActivos}"><td th:text="${pedido.idPedido}">1</td><td th:text="${pedido.mesa != null ? pedido.mesa.numeroMesa : 'Cliente'}">M01</td><td th:text="${pedido.usuarioMesero != null ? pedido.usuarioMesero.nombreCompleto : 'No asignado'}">Usuario</td><td th:text="${pedido.usuarioMesero != null ? pedido.usuarioMesero.rol.nombre : '-'}">ROL</td><td th:text="${pedido.estadoPedido}">PENDIENTE</td><td th:text="${'S/ ' + pedido.totalCalculado}">S/ 0.00</td><td><a th:if="${pedido.mesa != null and mesasConCobro.contains(pedido.mesa.idMesa)}" class="btn btn-sm btn-outline-primary" th:href="${'#cobro-' + pedido.mesa.numeroMesa}">Ir a cobro</a><span th:unless="${pedido.mesa != null and mesasConCobro.contains(pedido.mesa.idMesa)}" class="text-muted small">Cobro manual</span></td></tr></tbody></table></div></div></div>
 
   <div class="card shadow-sm" th:if="${sesion != null}"><div class="card-body"><h2 class="h5">Cierre y arqueo de caja</h2><p class="text-muted small">Compara el saldo esperado con el efectivo contado físicamente.</p><form class="row g-2 align-items-end" th:action="@{/caja/cierre}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><input type="hidden" name="idSesion" th:value="${sesion.idSesion}"><div class="col-md-4"><label class="form-label">Saldo esperado</label><input class="form-control" type="text" th:value="${'S/ ' + saldoEsperado}" readonly></div><div class="col-md-4"><label class="form-label" for="saldoFinalFisico">Efectivo contado</label><input class="form-control" id="saldoFinalFisico" name="saldoFinalFisico" type="number" min="0" step="0.01" th:value="${saldoEsperado}" required></div><div class="col-md-4"><button class="btn btn-dark w-100" type="submit">Cerrar y registrar arqueo</button></div></form></div></div>
 </main>
@@ -85,6 +99,17 @@ function configurarComprobante(form) {
   if (tipo === 'BOLETA_DNI') tipoDocumento.value = 'DNI';
   if (tipo === 'FACTURA') tipoDocumento.value = 'RUC';
   if (!requiereCliente) { numero.value = ''; nombre.value = ''; direccion.value = ''; }
+}
+
+function configurarModoCobro(form) {
+  const separado = form.modoCobro && form.modoCobro.value === 'POR_PEDIDO';
+  const bloque = form.querySelector('.pedido-separado');
+  const selector = form.idPedidoSeleccionado;
+  if (!bloque || !selector) return;
+  bloque.classList.toggle('d-none', !separado);
+  selector.disabled = !separado;
+  selector.required = separado;
+  if (!separado) selector.value = '';
 }
 
 async function validarDocumento(form) {
@@ -109,7 +134,7 @@ function configurarPago(form) {
 }
 
 function prepararComprobante(form) { configurarComprobante(form); configurarPago(form); return form.checkValidity(); }
-document.querySelectorAll('form[action$="/caja/cobrar"]').forEach(form => { configurarComprobante(form); configurarPago(form); });
+document.querySelectorAll('form[action$="/caja/cobrar"]').forEach(form => { configurarModoCobro(form); configurarComprobante(form); configurarPago(form); });
 </script>
 </body>
 </html>

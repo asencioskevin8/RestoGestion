@@ -37,11 +37,14 @@ public class CocinaService {
                 for (DetallePedido d : pedido.getDetalles()) {
                     d.setEstadoCocina("LISTO");
                 }
-            } else {
+            } else if ("LISTO".equalsIgnoreCase(pedido.getEstadoPedido())) {
                 pedido.setEstadoPedido("ENTREGADO");
                 for (DetallePedido d : pedido.getDetalles()) {
                     d.setEstadoCocina("ENTREGADO");
                 }
+            } else {
+                throw new IllegalStateException("El pedido ya no puede avanzar desde el estado "
+                        + pedido.getEstadoPedido());
             }
             return pedidoRepository.save(pedido);
         }).orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado con ID: " + idPedido));
