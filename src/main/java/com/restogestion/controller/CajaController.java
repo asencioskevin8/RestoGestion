@@ -56,11 +56,8 @@ public class CajaController {
         model.addAttribute("mesas", mesas);
         model.addAttribute("pedidosPorMesa", pedidosPorMesa);
         // Un pedido con comprobante ya no debe aparecer como pendiente para caja.
-        List<Pedido> pedidosPendientes = pedidoRepository.findByEstadoPedidoIn(
-                        java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"))
-                .stream()
-                .filter(pedido -> comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty())
-                .toList();
+        List<Pedido> pedidosPendientes = pedidoRepository.findPendientesDeCobro(
+                java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"));
         model.addAttribute("pedidosActivos", pedidosPendientes);
         return "caja/index";
     }
@@ -110,9 +107,13 @@ public class CajaController {
     @PostMapping("/cierre")
     public String cerrar(@RequestParam Long idSesion,
                          @RequestParam(required = false) BigDecimal saldoFinalFisico,
+                         Authentication authentication,
                          RedirectAttributes flash) {
         try {
-            SesionCaja sesion = cajaService.cerrarCaja(idSesion, saldoFinalFisico);
+            boolean administrador = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_ADMINISTRADOR".equals(authority.getAuthority()));
+            SesionCaja sesion = cajaService.cerrarCaja(idSesion, saldoFinalFisico,
+                    authentication.getName(), administrador);
             flash.addFlashAttribute("mensaje", "Caja cerrada. Descuadre: S/ " + sesion.getDescuadre());
         } catch (IllegalArgumentException | IllegalStateException e) {
             flash.addFlashAttribute("error", e.getMessage());

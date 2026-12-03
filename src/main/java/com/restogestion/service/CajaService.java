@@ -105,8 +105,11 @@ public class CajaService {
         SesionCaja sesion = obtenerSesionActiva()
                 .orElseThrow(() -> new IllegalStateException("No existe una sesión de caja ABIERTA actualmente."));
 
-        MetodoPago metodo = metodoPagoRepository.findByNombreMetodo(metodoNombre.toUpperCase())
+        MetodoPago metodo = metodoPagoRepository.findByNombreMetodo(metodoNombre.trim())
                 .orElseThrow(() -> new IllegalArgumentException("Método de pago no válido: " + metodoNombre));
+        if (!Boolean.TRUE.equals(metodo.getActivo())) {
+            throw new IllegalArgumentException("El método de pago no está disponible");
+        }
 
         BigDecimal total = pedido.getTotalCalculado();
         BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
@@ -199,9 +202,19 @@ public class CajaService {
 
     @Transactional
     public SesionCaja cerrarCaja(Long idSesion, BigDecimal saldoFinalFisico) {
+        return cerrarCaja(idSesion, saldoFinalFisico, null, true);
+    }
+
+    @Transactional
+    public SesionCaja cerrarCaja(Long idSesion, BigDecimal saldoFinalFisico,
+                                 String username, boolean administrador) {
         return sesionCajaRepository.findById(idSesion).map(sesion -> {
             if (!"ABIERTA".equalsIgnoreCase(sesion.getEstado())) {
                 throw new IllegalStateException("La sesión de caja ya está cerrada");
+            }
+            if (!administrador && (username == null || sesion.getUsuarioCajero() == null
+                    || !username.equals(sesion.getUsuarioCajero().getUsername()))) {
+                throw new IllegalStateException("Solo el cajero responsable puede cerrar esta sesión");
             }
             BigDecimal esperado = calcularSaldoEsperado(sesion);
             BigDecimal saldoCierre = saldoFinalFisico == null ? esperado : saldoFinalFisico;

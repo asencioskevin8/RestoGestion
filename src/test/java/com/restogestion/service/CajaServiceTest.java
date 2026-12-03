@@ -5,6 +5,7 @@ import com.restogestion.entity.Mesa;
 import com.restogestion.entity.MetodoPago;
 import com.restogestion.entity.Pedido;
 import com.restogestion.entity.SesionCaja;
+import com.restogestion.entity.Usuario;
 import com.restogestion.repository.ComprobantePagoRepository;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.MetodoPagoRepository;
@@ -36,6 +37,7 @@ class CajaServiceTest {
     private Pedido pedido;
     private SesionCaja sesion;
     private MetodoPago efectivo;
+    private Usuario cajero;
 
     @BeforeEach
     void preparar() {
@@ -62,6 +64,9 @@ class CajaServiceTest {
         sesion.setMontoInicial(BigDecimal.valueOf(50));
         sesion.setTotalVentas(BigDecimal.ZERO);
         sesion.setEstado("ABIERTA");
+        cajero = new Usuario();
+        cajero.setUsername("cajero1");
+        sesion.setUsuarioCajero(cajero);
 
         efectivo = new MetodoPago("EFECTIVO", true);
         when(mesaRepository.findByNumeroMesa("M01")).thenReturn(Optional.of(mesa));
@@ -143,6 +148,15 @@ class CajaServiceTest {
 
         assertEquals("La mesa M01 no está pendiente de cobro", error.getMessage());
         verify(comprobanteRepository, never()).save(any(ComprobantePago.class));
+    }
+
+    @Test
+    void cerrarCajaRechazaUsuarioQueNoEsResponsable() {
+        IllegalStateException error = assertThrows(IllegalStateException.class, () ->
+                service.cerrarCaja(2L, BigDecimal.valueOf(50), "otro_usuario", false));
+
+        assertEquals("Solo el cajero responsable puede cerrar esta sesión", error.getMessage());
+        verify(sesionRepository, never()).save(any(SesionCaja.class));
     }
 
     @Test

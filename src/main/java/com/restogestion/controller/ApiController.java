@@ -499,12 +499,15 @@ public class ApiController {
 
     @PostMapping("/caja/cierre")
     @Transactional
-    public ResponseEntity<?> cerrarCaja(@RequestBody CierreCajaRequest req) {
+    public ResponseEntity<?> cerrarCaja(@RequestBody CierreCajaRequest req, Authentication authentication) {
         if (req == null || req.idSesion == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "La sesión de caja es obligatoria"));
         }
         try {
-            SesionCaja sesion = cajaService.cerrarCaja(req.idSesion, req.saldoFinalFisico);
+            boolean administrador = authentication != null && authentication.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_ADMINISTRADOR".equals(authority.getAuthority()));
+            SesionCaja sesion = cajaService.cerrarCaja(req.idSesion, req.saldoFinalFisico,
+                    authentication == null ? null : authentication.getName(), administrador);
             return ResponseEntity.ok(Map.of(
                     "idSesion", sesion.getIdSesion(),
                     "estado", sesion.getEstado(),
