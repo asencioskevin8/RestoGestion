@@ -172,6 +172,8 @@
             return {
               id: m.idMesa,
               no: m.numeroMesa,
+              state: m.estado,
+              hasActiveOrders: Boolean(m.pedidoTomado),
               status: m.estado === 'CUENTA'
                 ? 'Pendiente de cobro'
                 : (m.pedidoTomado ? 'Pedido tomado' : (m.estado === 'OCUPADA' ? 'Sin pedido' : estadoFormateado)),
@@ -273,8 +275,8 @@
     // VISTA 0: DASHBOARD ADMINISTRATIVO
     // ----------------------------------------------------------
     function renderDashboard() {
-      const occupied = tables.filter(t => t.status === 'Ocupada').length;
-      const availableTables = tables.filter(t => t.status === 'Libre').length;
+      const occupied = tables.filter(t => t.state === 'OCUPADA' || t.state === 'CUENTA').length;
+      const availableTables = tables.filter(t => t.state === 'LIBRE').length;
       const activeProducts = products.filter(p => p.available !== false);
       const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= 5);
       const outOfStock = activeProducts.filter(p => p.stock <= 0);
@@ -528,7 +530,7 @@
       const changeClass = change == null || change >= 0 ? 'positive' : 'negative';
       const weeklyRows = dashboardWeeklyRows();
       const maxWeekly = Math.max(...weeklyRows.map(row => row.total), 1);
-      const occupied = tables.filter(t => t.status === 'Ocupada' || t.status === 'En cuenta').length;
+      const occupied = tables.filter(t => t.state === 'OCUPADA' || t.state === 'CUENTA').length;
       const totalTables = tables.length || 0;
       const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
       const activeProducts = products.filter(p => p.available !== false);
