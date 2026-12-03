@@ -58,7 +58,7 @@ public class PedidoService {
 
     public boolean mesaTienePedidoActivo(Long idMesa) {
         return pedidoRepository.findByMesaIdMesaAndEstadoPedidoNot(idMesa, "CANCELADO").stream()
-                .anyMatch(p -> List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO").contains(p.getEstadoPedido()));
+                .anyMatch(p -> List.of("PENDIENTE", "EN_PREPARACION", "LISTO").contains(p.getEstadoPedido()));
     }
 
     @Transactional

@@ -20,6 +20,7 @@ public class CocinaService {
     public List<Pedido> obtenerComandasActivas() {
         List<Pedido> pendientes = pedidoRepository.findByEstadoPedido("PENDIENTE");
         pendientes.addAll(pedidoRepository.findByEstadoPedido("EN_PREPARACION"));
+        pendientes.addAll(pedidoRepository.findByEstadoPedido("LISTO"));
         return pendientes;
     }
 

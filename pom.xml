@@ -18,6 +18,8 @@
     <description>Sistema Integral de Gestión para Restaurantes - RestoGestión Web</description>
 
     <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>21</java.version>
         <maven.compiler.release>21</maven.compiler.release>
     </properties>

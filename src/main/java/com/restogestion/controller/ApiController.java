@@ -289,6 +289,7 @@ public class ApiController {
     public List<Map<String, Object>> getTicketsCocina() {
         List<Pedido> pedidosActivos = pedidoRepository.findByEstadoPedido("PENDIENTE");
         pedidosActivos.addAll(pedidoRepository.findByEstadoPedido("EN_PREPARACION"));
+        pedidosActivos.addAll(pedidoRepository.findByEstadoPedido("LISTO"));
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (Pedido p : pedidosActivos) {
@@ -300,7 +301,7 @@ public class ApiController {
             Map<String, Object> map = new HashMap<>();
             map.put("idPedido", p.getIdPedido());
             map.put("table", p.getMesa() != null ? p.getMesa().getNumeroMesa() : "Barra");
-            map.put("state", "PENDIENTE".equalsIgnoreCase(p.getEstadoPedido()) ? "Pendiente" : "Preparando");
+            map.put("state", "PENDIENTE".equalsIgnoreCase(p.getEstadoPedido()) ? "Pendiente" : "EN_PREPARACION".equalsIgnoreCase(p.getEstadoPedido()) ? "Preparando" : "Listo");
             map.put("items", itemsText);
             map.put("note", p.getObservaciones());
             map.put("total", p.getTotalCalculado());

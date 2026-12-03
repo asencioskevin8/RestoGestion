@@ -32,10 +32,15 @@ public class CocinaController {
         long totalPreparacion = comandasActivas.stream()
                 .filter(p -> "EN_PREPARACION".equalsIgnoreCase(p.getEstadoPedido()))
                 .count();
+        long totalListos = comandasActivas.stream()
+                .filter(p -> "LISTO".equalsIgnoreCase(p.getEstadoPedido()))
+                .count();
 
         model.addAttribute("comandas", comandasActivas);
         model.addAttribute("totalPendientes", totalPendientes);
         model.addAttribute("totalPreparacion", totalPreparacion);
+        model.addAttribute("totalListos", totalListos);
+        model.addAttribute("totalComandas", comandasActivas.size());
 
         return "cocina/index";
     }

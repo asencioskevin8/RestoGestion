@@ -98,6 +98,7 @@
     let reportMethod = 'TODOS';
     let reportDesde = '';
     let reportHasta = '';
+    let dashboardPeriod = 'month';
     let syncInProgress = false;
     let realtimeTimer;
 
@@ -352,6 +353,85 @@
         </section>`;
     }
 
+    function setDashboardPeriod(period) {
+      dashboardPeriod = period;
+      renderCurrentView();
+    }
+
+    function dashboardRows(period) {
+      const now = new Date();
+      let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (period === 'week') {
+        const day = start.getDay() || 7;
+        start.setDate(start.getDate() - day + 1);
+      } else if (period === 'month') {
+        start.setDate(start.getDate() - 30);
+      }
+      return (reportData.cobros || []).filter(row => {
+        const date = new Date(row.fecha);
+        return !Number.isNaN(date.getTime()) && date >= start && date <= now;
+      });
+    }
+
+    function dashboardPeriodName() {
+      return dashboardPeriod === 'day' ? 'Día actual' : dashboardPeriod === 'week' ? 'Semana actual' : 'Últimos 30 días';
+    }
+
+    function dashboardPeriodRange() {
+      const now = new Date();
+      const start = dashboardPeriod === 'month'
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)
+        : dashboardPeriod === 'week'
+          ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() || 7) - 1))
+          : now;
+      const fmt = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' });
+      return `${fmt(start)} – ${fmt(now)}`;
+    }
+
+    function renderDashboardReference() {
+      const currentRows = dashboardRows(dashboardPeriod);
+      const total = currentRows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+      const orders = currentRows.length;
+      const average = orders ? total / orders : 0;
+      const occupied = tables.filter(t => t.status === 'Ocupada' || t.status === 'En cuenta').length;
+      const totalTables = tables.length || 0;
+      const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
+      const activeProducts = products.filter(p => p.available !== false);
+      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= 5);
+      const outOfStock = activeProducts.filter(p => p.stock <= 0);
+      const topProducts = (reportData.productosMasVendidos || []).slice(0, 5);
+      const maxUnits = Math.max(...topProducts.map(p => Number(p.unidades || 0)), 1);
+      const kitchenStates = ['Pendiente', 'Preparando', 'Listo'];
+      const formatDate = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' });
+      const bars = currentRows.length ? currentRows.reduce((groups, row) => {
+        const date = new Date(row.fecha);
+        const key = dashboardPeriod === 'day' ? 'Hoy' : dashboardPeriod === 'week' ? date.toLocaleDateString('es-PE', { weekday: 'short' }) : `Sem. ${Math.min(4, Math.floor((date.getDate() - 1) / 7) + 1)}`;
+        groups[key] = (groups[key] || 0) + Number(row.total || 0);
+        return groups;
+      }, {}) : {};
+      const maxBar = Math.max(...Object.values(bars), 1);
+
+      return `<div class="dashboard-reference">
+        ${heading('Panel administrativo · En vivo', 'Dashboard', 'Resumen y análisis del restaurante.', `<div class="dashboard-actions"><div class="dashboard-period-toggle" role="group" aria-label="Periodo del dashboard">${[['day','Día'],['week','Semana'],['month','Mes']].map(([value, label]) => `<button class="dashboard-period-button ${dashboardPeriod === value ? 'active' : ''}" onclick="setDashboardPeriod('${value}')">${label}</button>`).join('')}</div><div class="dashboard-range"><i class="bi bi-calendar3"></i> ${dashboardPeriodRange()}</div><button class="button dashboard-refresh" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button></div>`)}
+        <div class="dashboard-meta"><span><i class="bi bi-calendar3"></i> Periodo: <strong>${dashboardPeriodName()}</strong></span><span>Datos consultados: <strong>${new Date().toLocaleString('es-PE')}</strong></span></div>
+        <section class="dashboard-kpis dashboard-reference-kpis" aria-label="Indicadores del periodo">
+          <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-graph-up-arrow"></i></div><div><div class="reference-kpi-label">Ventas del periodo</div><div class="reference-kpi-value">${money(total)}</div><div class="reference-kpi-note positive">Cobros registrados en el periodo</div></div></article>
+          <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-cart3"></i></div><div><div class="reference-kpi-label">Pedidos cobrados</div><div class="reference-kpi-value">${orders}</div><div class="reference-kpi-note">Pedidos con comprobante emitido</div></div></article>
+          <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-receipt"></i></div><div><div class="reference-kpi-label">Ticket promedio</div><div class="reference-kpi-value">${money(average)}</div><div class="reference-kpi-note">Promedio por comprobante</div></div></article>
+          <article class="reference-kpi alert-kpi"><div class="reference-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="reference-kpi-label">Alertas</div><div class="reference-kpi-value">${lowStock.length + outOfStock.length}</div><div class="reference-kpi-note warning-note">${outOfStock.length} agotados · ${lowStock.length} stock bajo</div></div></article>
+        </section>
+        <section class="dashboard-reference-grid dashboard-reference-middle">
+          <article class="reference-panel sales-chart-panel"><div class="reference-panel-head"><div><h2>Ventas del periodo</h2><p>Distribución de cobros registrados</p></div><span class="reference-panel-total">${money(total)}</span></div><div class="dashboard-bars">${Object.keys(bars).length ? Object.entries(bars).map(([label, value]) => `<div class="dashboard-bar-item"><div class="dashboard-bar-value">${money(value)}</div><div class="dashboard-bar-track"><span style="height:${Math.max(8, Math.round((value / maxBar) * 100))}%"></span></div><small>${label}</small></div>`).join('') : '<div class="reference-empty">No hay cobros en este periodo.</div>'}</div></article>
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2>Productos más vendidos</h2><p>Unidades cobradas en el historial</p></div></div><div class="horizontal-bars">${topProducts.length ? topProducts.map(item => `<div class="horizontal-bar-row"><span>${escapeHtml(item.producto)}</span><div class="horizontal-bar-track"><span style="width:${Math.max(8, Math.round((Number(item.unidades || 0) / maxUnits) * 100))}%"></span></div><strong>${item.unidades}</strong></div>`).join('') : '<div class="reference-empty">Sin ventas registradas.</div>'}</div></article>
+          <article class="reference-panel occupancy-panel"><div class="reference-panel-head"><div><h2>Ocupación del salón</h2><p>Estado en tiempo real</p></div></div><div class="occupancy-donut" style="--occupancy:${occupancy * 3.6}deg"><div><strong>${occupancy}%</strong><span>${occupied}/${totalTables} mesas</span></div></div></article>
+        </section>
+        <section class="dashboard-reference-grid dashboard-reference-bottom">
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2><i class="bi bi-box-seam"></i> Alertas de inventario</h2><p>Productos que requieren atención</p></div><button class="reference-link" onclick="setView('inventario')">Ver inventario <i class="bi bi-arrow-right"></i></button></div><div class="reference-table-head"><span>Producto</span><span>Stock actual</span><span>Estado</span></div>${[...outOfStock, ...lowStock].slice(0, 6).map(p => `<div class="reference-table-row"><span>${escapeHtml(p.name)}</span><span>${p.stock} unidades</span><span class="reference-status ${p.stock <= 0 ? 'danger' : ''}"><i class="bi bi-exclamation-triangle"></i> ${p.stock <= 0 ? 'Agotado' : 'Stock bajo'}</span></div>`).join('') || '<div class="reference-empty">No hay alertas de inventario.</div>'}</article>
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2><i class="bi bi-fire"></i> Carga de trabajo en cocina</h2><p>Pedidos activos por estado</p></div><button class="reference-link" onclick="setView('cocina')">Ver cocina <i class="bi bi-arrow-right"></i></button></div>${kitchenStates.map(state => `<div class="kitchen-load-row"><span><i class="bi bi-circle-fill"></i>${state}</span><strong>${tickets.filter(t => t.state === state).length} pedidos</strong></div>`).join('')}</article>
+        </section>
+      </div>`;
+    }
+
     // ----------------------------------------------------------
     // VISTA ADMINISTRATIVA: CARTA PÚBLICA
     // ----------------------------------------------------------
@@ -374,7 +454,7 @@
     }
 
     function renderPromotions() {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
       const activePromotions = promotions.filter(p => p.activo && p.fechaInicio <= today && p.fechaFin >= today);
       return `${heading('Gestión · Comunicación', 'Promociones', 'Controla las promociones por fechas para publicarlas en la carta.', '<button class="button primary" onclick="openPromotionModal()"><i class="bi bi-plus-circle"></i> Nueva promoción</button>')}
         <section class="panel"><div class="panel-head"><div><div class="panel-title">Promociones de ${escapeHtml(restaurantName)}</div><div class="section-note">${activePromotions.length} vigentes hoy · ${promotions.length} registradas</div></div></div><div class="panel-body">${promotions.length ? `<div class="promotion-list">${promotions.map(p => { const vigente = p.activo && p.fechaInicio <= today && p.fechaFin >= today; return `<div class="attention-row"><span><strong>${escapeHtml(p.nombre)}</strong><small>${escapeHtml(p.descripcion || 'Sin descripción')} · ${p.fechaInicio} al ${p.fechaFin} · ${p.descuento || 0}% descuento</small></span><span style="display:flex;align-items:center;gap:8px"><span class="badge ${vigente ? 'green' : 'gold'}">${vigente ? 'Vigente' : p.activo ? 'Programada / cerrada' : 'Inactiva'}</span><button class="button table-action" onclick="openPromotionModal(${p.idPromocion})">Editar</button><button class="button table-action" onclick="togglePromotion(${p.idPromocion}, ${!p.activo})">${p.activo ? 'Desactivar' : 'Activar'}</button><button class="button table-action danger" onclick="deletePromotion(${p.idPromocion})">Eliminar</button></span></div>`; }).join('')}</div>` : `<div class="empty"><i class="bi bi-megaphone" style="font-size:30px;color:var(--green);display:block;margin-bottom:8px"></i><strong>Aún no hay promociones configuradas.</strong><br><span class="section-note">Aquí se podrán definir nombre, descuento, platos participantes, fecha de inicio y fecha de fin.</span></div>`}</div></section>`;
@@ -1433,7 +1513,7 @@
 
     function renderCurrentView() {
       if (activeView === 'dashboard') {
-        main.innerHTML = renderDashboard();
+        main.innerHTML = renderDashboardReference();
       } else if (activeView === 'salon') {
         main.innerHTML = renderSalon();
       } else if (activeView === 'detalleMesa') {
@@ -1520,7 +1600,7 @@
       if (button) setView(button.dataset.view); 
     });
 
-    document.getElementById('today').textContent = new Intl.DateTimeFormat('es-PE', { weekday:'long', day:'numeric', month:'long' }).format(new Date());
+    document.getElementById('today').textContent = new Intl.DateTimeFormat('es-PE', { weekday:'long', day:'numeric', month:'long', timeZone:'America/Lima' }).format(new Date());
 
     applyTheme(localStorage.getItem('restogestion-theme') || 'light');
     syncBackendData();

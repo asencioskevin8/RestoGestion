@@ -107,6 +107,7 @@
             <span class="estado-badge" th:classappend="${'estado-' + #strings.toLowerCase(m.estado)}"
                   th:text="${etiquetas[m.estado]}">Libre</span>
             <span class="estado-badge pedido-tomado" th:if="${mesasConPedido.contains(m.idMesa)}">Pedido tomado</span>
+            <span class="estado-badge sin-pedido" th:if="${m.estado == 'LIBRE' and !mesasConPedido.contains(m.idMesa)}">Sin pedido</span>
           </div>
 
           <div class="asientos" th:attr="aria-label=|${m.comensalesActuales} de ${m.capacidad} asientos ocupados|">

@@ -38,6 +38,12 @@
         <span class="badge gold py-2 px-3 fs-6" style="font-size:12px;">
           <i class="bi bi-fire me-1"></i> En Preparación: <span th:text="${totalPreparacion}">0</span>
         </span>
+        <span class="badge green py-2 px-3 fs-6" style="font-size:12px;">
+          <i class="bi bi-check2-circle me-1"></i> Listos: <span th:text="${totalListos}">0</span>
+        </span>
+        <span class="badge blue py-2 px-3 fs-6" style="font-size:12px;">
+          <i class="bi bi-list-check me-1"></i> Total: <span th:text="${totalComandas}">0</span>
+        </span>
       </div>
     </div>
 
@@ -55,7 +61,7 @@
         <div class="d-flex gap-2 align-items-center">
           <label class="visually-hidden" for="filtro-cocina">Filtrar comandas</label>
           <select class="form-select form-select-sm" id="filtro-cocina" style="width:auto">
-            <option value="TODOS">Todos</option><option value="PENDIENTE">Pendientes</option><option value="EN_PREPARACION">En preparación</option>
+            <option value="TODOS">Todos</option><option value="PENDIENTE">Pendientes</option><option value="EN_PREPARACION">En preparación</option><option value="LISTO">Listos</option>
           </select>
           <span class="section-note"><span class="online-dot" style="display:inline-block;margin-right:4px;"></span> En vivo</span>
         </div>
@@ -115,6 +121,9 @@
                 <span th:if="${pedido.estadoPedido == 'EN_PREPARACION'}">
                   <i class="bi bi-check2-all me-1"></i> Marcar como listo
                 </span>
+                <span th:if="${pedido.estadoPedido == 'LISTO'}">
+                  <i class="bi bi-box-arrow-up-right me-1"></i> Entregar pedido
+                </span>
               </button>
             </form>
           </div>
@@ -126,7 +135,7 @@
       <div class="empty" th:if="${#lists.isEmpty(comandas)}">
         <i class="bi bi-check2-circle" style="font-size:30px;color:var(--green);display:block;margin-bottom:6px;"></i>
         <h3 class="h6 fw-bold mb-1">¡Todo al día en cocina!</h3>
-        <p class="text-muted mb-0" style="font-size: 11px;">No hay comandas pendientes ni en preparación en este momento.</p>
+        <p class="text-muted mb-0" style="font-size: 11px;">No hay comandas pendientes, en preparación ni listas en este momento.</p>
       </div>
     </section>
   </main>

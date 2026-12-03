@@ -8,6 +8,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.LinkedHashSet;
 
 @Controller
 public class CartaPublicaController {
@@ -33,9 +35,15 @@ public class CartaPublicaController {
         model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
         model.addAttribute("configuracion", configuracionRepository.findFirstByOrderByIdConfiguracionAsc()
                 .orElse(null));
-        model.addAttribute("promociones", promocionRepository
-                .findByActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaInicioAsc(
-                        LocalDate.now(), LocalDate.now()));
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
+        var promociones = promocionRepository
+                .findByActivoTrueAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqualOrderByFechaInicioAsc(hoy, hoy);
+        promociones.forEach(promocion -> promocion.setProductos(new LinkedHashSet<>(promocion.getProductos().stream()
+                .filter(producto -> Boolean.TRUE.equals(producto.getDisponible())
+                        && producto.getStockActual() != null
+                        && producto.getStockActual().signum() > 0)
+                .toList())));
+        model.addAttribute("promociones", promociones);
         return "carta-publica";
     }
 }
