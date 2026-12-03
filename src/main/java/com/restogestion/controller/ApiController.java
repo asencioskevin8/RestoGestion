@@ -490,12 +490,14 @@ public class ApiController {
             fila.put("pedido", comprobante.getPedido() == null ? null : comprobante.getPedido().getIdPedido());
             fila.put("metodo", metodo);
             fila.put("total", importe);
+            Map<String, BigDecimal> productosDelComprobante = new HashMap<>();
             cobros.add(fila);
             if (comprobante.getDetallesFacturados() != null && !comprobante.getDetallesFacturados().isEmpty()) {
                 for (ComprobanteDetalle facturado : comprobante.getDetallesFacturados()) {
                     DetallePedido detalle = facturado.getDetalle();
                     String producto = detalle.getProducto().getNombreProducto();
                     unidadesPorProducto.merge(producto, facturado.getCantidad(), BigDecimal::add);
+                    productosDelComprobante.merge(producto, facturado.getCantidad(), BigDecimal::add);
                     String categoria = detalle.getProducto().getCategoria() == null
                             ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
                     ventasPorCategoria.merge(categoria, facturado.getSubtotal(), BigDecimal::add);
@@ -505,12 +507,16 @@ public class ApiController {
                     for (DetallePedido detalle : pedido.getDetalles()) {
                         String producto = detalle.getProducto().getNombreProducto();
                         unidadesPorProducto.merge(producto, detalle.getCantidad(), BigDecimal::add);
+                        productosDelComprobante.merge(producto, detalle.getCantidad(), BigDecimal::add);
                         String categoria = detalle.getProducto().getCategoria() == null
                                 ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
                         ventasPorCategoria.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
                     }
                 }
             }
+            fila.put("productos", productosDelComprobante.entrySet().stream()
+                    .map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
+                    .toList());
         }
 
         cobros.sort(Comparator.comparing(

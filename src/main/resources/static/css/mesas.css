@@ -22,6 +22,8 @@
 
 /* Tarjeta de mesa en el mapa */
 .mesa-card { display: flex; flex-direction: column; border-top: 3px solid var(--line); }
+.mesa-card[hidden] { display: none !important; }
+.kitchen-filter-empty[hidden] { display: none !important; }
 .mesa-card.estado-libre { border-top-color: #55a579; }
 .mesa-card.estado-ocupada { border-top-color: var(--red); }
 .mesa-card.estado-reservada { border-top-color: var(--gold); }

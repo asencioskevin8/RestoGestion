@@ -9,8 +9,9 @@ RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre
 
 WORKDIR /app
+ENV TZ=America/Lima
 COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=America/Lima", "-jar", "app.jar"]

@@ -91,6 +91,7 @@
     let customerTicket = null;
     let billingTable = null;
     let reportData = { total: 0, efectivo: 0, tarjeta: 0, billeteras: 0, cobros: [] };
+    let dashboardSalesData = { total: 0, efectivo: 0, tarjeta: 0, billeteras: 0, cobros: [] };
     let users = [];
     let usersLoadError = '';
     let roles = [];
@@ -104,9 +105,9 @@
     let reportRequestVersion = 0;
     let reportPage = 1;
     const reportPageSize = 10;
-    let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
+    let inventoryFilters = { query: '', category: '', stock: 'TODOS', publication: 'TODOS' };
     let dashboardPeriod = 'month';
-    let dashboardMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    let dashboardMonth = dashboardMonthKey(dashboardToday());
     let dashboardWeek = '1';
     let syncInProgress = false;
     let realtimeTimer;
@@ -153,18 +154,20 @@
       if (reportDesde) reportParams.set('desde', reportDesde);
       if (reportHasta) reportParams.set('hasta', reportHasta);
       const reportUrl = `/api/reportes${reportParams.toString() ? `?${reportParams}` : ''}`;
+      const reportRequest = activeView === 'reportes' ? fetch(reportUrl) : Promise.resolve(null);
       try {
-        const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions] = await Promise.all([
+        const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions, resDashboardVentas] = await Promise.all([
           fetch('/api/mesas'),
           fetch('/api/productos'),
           fetch('/api/categorias'),
           fetch('/api/cocina/tickets'),
           fetch('/api/caja/resumen'),
-          fetch(reportUrl),
+          reportRequest,
           fetch('/api/usuarios'),
           fetch('/api/roles'),
           fetch('/api/configuracion'),
-          fetch('/api/promociones')
+          fetch('/api/promociones'),
+          fetch('/api/reportes')
         ]);
 
         if (resMesas.ok) {
@@ -202,6 +205,7 @@
             category: p.categoria ? p.categoria.nombreCategoria : 'Fondos',
             price: Number(p.precioUnitario),
             stock: Number(p.stockActual),
+            stockMinimo: Number(p.stockMinimo ?? 0),
             available: p.disponible !== false
           }));
         }
@@ -225,11 +229,12 @@
           cashSummary = await resCaja.json();
         }
 
-        if (resReportes.ok) {
+        if (resReportes?.ok) {
           const nextReportData = await resReportes.json();
           // Ignora respuestas iniciadas antes de que el usuario aplicara otro periodo.
           if (reportRangeKey === `${reportDesde}|${reportHasta}`) reportData = nextReportData;
         }
+        if (resDashboardVentas.ok) dashboardSalesData = await resDashboardVentas.json();
         if (resUsuarios.ok) {
           users = await resUsuarios.json();
           usersLoadError = '';
@@ -245,7 +250,7 @@
         if (resPromotions.ok) promotions = await resPromotions.json();
 
         renderCurrentView();
-        return [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions].every(response => response.ok);
+        return [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions, resDashboardVentas].filter(Boolean).every(response => response.ok);
       } catch (err) {
         console.warn('Conectando a Spring Boot...', err);
         renderCurrentView();
@@ -261,6 +266,14 @@
         if (!document.hidden) syncBackendData();
       }, 5000);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncBackendData();
+    });
+    window.addEventListener('focus', () => syncBackendData());
+    window.addEventListener('storage', event => {
+      if (event.key === 'restogestion-data-updated') syncBackendData();
+    });
 
     async function refreshDashboard() {
       const actualizado = await syncBackendData();
@@ -290,7 +303,7 @@
       const occupied = tables.filter(t => t.state === 'OCUPADA' || t.state === 'CUENTA').length;
       const availableTables = tables.filter(t => t.state === 'LIBRE').length;
       const activeProducts = products.filter(p => p.available !== false);
-      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= 5);
+      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= p.stockMinimo);
       const outOfStock = activeProducts.filter(p => p.stock <= 0);
       const pendingTickets = tickets.filter(t => t.state === 'Pendiente').length;
       const totalRec = Number(cashSummary.totalRecaudado || 0);
@@ -379,6 +392,7 @@
       dashboardPeriod = period;
       if (period === 'week' && !dashboardWeekOptions().some(option => option.value === dashboardWeek)) dashboardWeek = '1';
       renderCurrentView();
+      syncBackendData();
     }
 
     function dashboardMonthDate(value = dashboardMonth) {
@@ -395,9 +409,9 @@
     }
 
     function dashboardMonthOptions() {
-      const months = new Set([dashboardMonth, dashboardMonthKey(new Date())]);
-      (reportData.cobros || []).forEach(row => {
-        const date = new Date(row.fecha);
+      const months = new Set([dashboardMonth, dashboardMonthKey(dashboardToday())]);
+      (dashboardSalesData.cobros || []).forEach(row => {
+        const date = dashboardRowDate(row.fecha);
         if (!Number.isNaN(date.getTime())) months.add(dashboardMonthKey(date));
       });
       return [...months].sort().reverse();
@@ -442,14 +456,27 @@
       return { start, end };
     }
 
+    function dashboardToday() {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date()).map(part => [part.type, part.value]));
+      return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+    }
+
+    function dashboardRowDate(value) {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(NaN);
+    }
+
     function setDashboardWeek(value) {
       dashboardWeek = value;
       dashboardPeriod = 'week';
       renderCurrentView();
+      syncBackendData();
     }
 
     function dashboardRows(period, month = dashboardMonth) {
-      const now = new Date();
+      const now = dashboardToday();
       let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       if (period === 'week') {
@@ -458,8 +485,8 @@
         start = dashboardMonthDate(month);
         end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
       }
-      return (reportData.cobros || []).filter(row => {
-        const date = new Date(row.fecha);
+      return (dashboardSalesData.cobros || []).filter(row => {
+        const date = dashboardRowDate(row.fecha);
         return !Number.isNaN(date.getTime()) && date >= start && date < end;
       });
     }
@@ -471,7 +498,7 @@
         const previousKey = dashboardMonthKey(previous);
         return { label: dashboardMonthLabel(previousKey), rows: dashboardRows('month', previousKey) };
       }
-      const now = new Date();
+      const now = dashboardToday();
       const currentBounds = period === 'week'
         ? dashboardSelectedWeekBounds()
         : { start: new Date(now.getFullYear(), now.getMonth(), now.getDate()), end: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) };
@@ -480,8 +507,8 @@
       previousStart.setDate(previousStart.getDate() - days);
       return {
         label: period === 'week' ? 'Semana anterior' : 'Día anterior',
-        rows: (reportData.cobros || []).filter(row => {
-          const date = new Date(row.fecha);
+        rows: (dashboardSalesData.cobros || []).filter(row => {
+          const date = dashboardRowDate(row.fecha);
           return !Number.isNaN(date.getTime()) && date >= previousStart && date < currentBounds.start;
         })
       };
@@ -490,12 +517,22 @@
     function dashboardWeeklyRows(month = dashboardMonth) {
       return dashboardWeekOptions(month).filter(option => option.value !== 'ALL').map(option => {
         const bounds = dashboardSelectedWeekBounds(month, option.value);
-        const rows = (reportData.cobros || []).filter(row => {
-          const date = new Date(row.fecha);
+        const rows = (dashboardSalesData.cobros || []).filter(row => {
+          const date = dashboardRowDate(row.fecha);
           return !Number.isNaN(date.getTime()) && date >= bounds.start && date < bounds.end;
         });
         return { label: option.label.split(' (')[0].replace('Semana', 'Sem.'), range: option.label.match(/\((.*)\)$/)?.[1] || '', total: rows.reduce((sum, row) => sum + Number(row.total || 0), 0), orders: rows.length };
       });
+    }
+
+    function dashboardTopProductsFor(rows) {
+      const totals = new Map();
+      rows.forEach(row => (row.productos || []).forEach(item => {
+        totals.set(item.producto, (totals.get(item.producto) || 0) + Number(item.unidades || 0));
+      }));
+      return [...totals.entries()]
+        .map(([producto, unidades]) => ({ producto, unidades }))
+        .sort((a, b) => b.unidades - a.unidades || a.producto.localeCompare(b.producto, 'es'));
     }
 
     function setDashboardMonth(value) {
@@ -504,6 +541,7 @@
       if (!keepWeek) dashboardPeriod = 'month';
       if (keepWeek && !dashboardWeekOptions(value).some(option => option.value === dashboardWeek)) dashboardWeek = '1';
       renderCurrentView();
+      syncBackendData();
     }
 
     function dashboardPeriodName() {
@@ -511,7 +549,7 @@
     }
 
     function dashboardPeriodRange() {
-      const now = new Date();
+      const now = dashboardToday();
       let rangeStart;
       let rangeEnd;
       if (dashboardPeriod === 'month') {
@@ -546,14 +584,14 @@
       const totalTables = tables.length || 0;
       const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
       const activeProducts = products.filter(p => p.available !== false);
-      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= 5);
+      const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= p.stockMinimo);
       const outOfStock = activeProducts.filter(p => p.stock <= 0);
-      const topProducts = (reportData.productosMasVendidos || []).slice(0, 5);
+      const topProducts = dashboardTopProductsFor(currentRows).slice(0, 5);
       const maxUnits = Math.max(...topProducts.map(p => Number(p.unidades || 0)), 1);
       const kitchenStates = ['Pendiente', 'Preparando', 'Listo'];
       const formatDate = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' });
       const bars = currentRows.length ? currentRows.reduce((groups, row) => {
-        const date = new Date(row.fecha);
+        const date = dashboardRowDate(row.fecha);
         const key = dashboardPeriod === 'day' ? 'Hoy' : dashboardPeriod === 'week' ? date.toLocaleDateString('es-PE', { weekday: 'short' }) : `Sem. ${Math.min(4, Math.floor((date.getDate() - 1) / 7) + 1)}`;
         groups[key] = (groups[key] || 0) + Number(row.total || 0);
         return groups;
@@ -575,7 +613,7 @@
         </section>
         <section class="dashboard-reference-grid dashboard-reference-middle">
           <article class="reference-panel sales-chart-panel"><div class="reference-panel-head"><div><h2>Ventas del periodo</h2><p>Distribución de cobros registrados</p></div><span class="reference-panel-total">${money(total)}</span></div><div class="dashboard-bars">${Object.keys(bars).length ? Object.entries(bars).map(([label, value]) => `<div class="dashboard-bar-item"><div class="dashboard-bar-value">${money(value)}</div><div class="dashboard-bar-track"><span style="height:${Math.max(8, Math.round((value / maxBar) * 100))}%"></span></div><small>${label}</small></div>`).join('') : '<div class="reference-empty">No hay cobros en este periodo.</div>'}</div></article>
-          <article class="reference-panel"><div class="reference-panel-head"><div><h2>Productos más vendidos</h2><p>Unidades cobradas en el historial</p></div></div><div class="horizontal-bars">${topProducts.length ? topProducts.map(item => `<div class="horizontal-bar-row"><span>${escapeHtml(item.producto)}</span><div class="horizontal-bar-track"><span style="width:${Math.max(8, Math.round((Number(item.unidades || 0) / maxUnits) * 100))}%"></span></div><strong>${item.unidades}</strong></div>`).join('') : '<div class="reference-empty">Sin ventas registradas.</div>'}</div></article>
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2>Productos más vendidos</h2><p>Unidades vendidas · ${escapeHtml(dashboardPeriodName())}</p></div></div><div class="horizontal-bars">${topProducts.length ? topProducts.map(item => `<div class="horizontal-bar-row"><span>${escapeHtml(item.producto)}</span><div class="horizontal-bar-track"><span style="width:${Math.max(8, Math.round((Number(item.unidades || 0) / maxUnits) * 100))}%"></span></div><strong>${item.unidades}</strong></div>`).join('') : '<div class="reference-empty">Sin ventas en el periodo seleccionado.</div>'}</div></article>
           <article class="reference-panel occupancy-panel"><div class="reference-panel-head"><div><h2>Ocupación del salón</h2><p>Estado en tiempo real</p></div></div><div class="occupancy-donut" style="--occupancy:${occupancy * 3.6}deg"><div><strong>${occupancy}%</strong><span>${occupied}/${totalTables} mesas</span></div></div></article>
         </section>
         <section class="dashboard-reference-grid dashboard-reference-bottom">
@@ -1003,23 +1041,26 @@
     // VISTA 4: INVENTARIO Y STOCK
     // ----------------------------------------------------------
     function renderInventory() {
-      const activeProducts = products.filter(p => p.available !== false);
+      const catalogProducts = products;
       const query = inventoryFilters.query.trim().toLowerCase();
-      const filteredProducts = activeProducts.filter(p => {
+      const filteredProducts = catalogProducts.filter(p => {
         const matchesQuery = !query || `${p.name} ${p.category}`.toLowerCase().includes(query);
         const matchesCategory = !inventoryFilters.category || p.category === inventoryFilters.category;
         const matchesStock = inventoryFilters.stock === 'DISPONIBLE'
           ? p.stock > 0
           : inventoryFilters.stock === 'AGOTADO' ? p.stock <= 0 : true;
-        return matchesQuery && matchesCategory && matchesStock;
+        const matchesPublication = inventoryFilters.publication === 'ACTIVOS'
+          ? p.available !== false
+          : inventoryFilters.publication === 'ARCHIVADOS' ? p.available === false : true;
+        return matchesQuery && matchesCategory && matchesStock && matchesPublication;
       });
-      const low = activeProducts.filter(p => p.stock < 5).length;
+      const low = catalogProducts.filter(p => p.available !== false && p.stock <= p.stockMinimo).length;
       return `${heading('Control de productos', 'Inventario y Carta', 'Consulta el stock y ajusta cantidades.', `<span class="badge ${low ? 'gold' : 'green'}">${low} con stock bajo</span>`)}
         <section class="panel">
           <div class="panel-head">
             <span class="panel-title">Catálogo de productos</span>
             <div style="display:flex;align-items:center;gap:12px;">
-              <span class="section-note">${filteredProducts.length} de ${activeProducts.length} productos</span>
+              <span class="section-note">${filteredProducts.length} de ${catalogProducts.length} productos</span>
               <a class="button primary" href="/menu/nuevo"><i class="bi bi-plus-circle"></i> Agregar producto</a>
             </div>
           </div>
@@ -1028,6 +1069,7 @@
               <label><span>Buscar</span><input type="search" value="${escapeHtml(inventoryFilters.query)}" placeholder="Nombre del producto" oninput="inventoryFilters.query = this.value" onkeydown="if (event.key === 'Enter') renderCurrentView()"></label>
               <label><span>Categoría</span><select onchange="setInventoryFilter('category', this.value)"><option value="">Todas</option>${categories.map(c => `<option value="${escapeHtml(c)}" ${inventoryFilters.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></label>
               <label><span>Stock</span><select onchange="setInventoryFilter('stock', this.value)"><option value="TODOS" ${inventoryFilters.stock === 'TODOS' ? 'selected' : ''}>Todos</option><option value="DISPONIBLE" ${inventoryFilters.stock === 'DISPONIBLE' ? 'selected' : ''}>Disponible</option><option value="AGOTADO" ${inventoryFilters.stock === 'AGOTADO' ? 'selected' : ''}>Agotado</option></select></label>
+              <label><span>Carta</span><select onchange="setInventoryFilter('publication', this.value)"><option value="TODOS" ${inventoryFilters.publication === 'TODOS' ? 'selected' : ''}>Todos</option><option value="ACTIVOS" ${inventoryFilters.publication === 'ACTIVOS' ? 'selected' : ''}>Activos</option><option value="ARCHIVADOS" ${inventoryFilters.publication === 'ARCHIVADOS' ? 'selected' : ''}>Archivados</option></select></label>
               <button class="button primary" type="button" onclick="renderCurrentView()">Aplicar</button>
               <button class="button" type="button" onclick="clearInventoryFilters()">Limpiar</button>
             </div>
@@ -1040,7 +1082,7 @@
                   <th>Categoría</th>
                   <th>Precio</th>
                   <th>Disponibilidad</th>
-              <th>Estado</th><th>Acciones</th>
+              <th>Stock / carta</th><th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -1059,9 +1101,10 @@
                       </div>
                     </td>
                     <td>
-                      <span class="badge ${p.stock === 0 ? 'red' : p.stock < 5 ? 'gold' : 'green'}">
-                        ${p.stock === 0 ? 'Agotado' : p.stock < 5 ? 'Stock bajo' : 'Disponible'}
-                      </span>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                        <span class="badge ${p.stock <= 0 ? 'red' : p.stock <= p.stockMinimo ? 'gold' : 'green'}">${p.stock <= 0 ? 'Agotado' : p.stock <= p.stockMinimo ? 'Stock bajo' : 'Disponible'}</span>
+                        <span class="badge ${p.available === false ? 'red' : 'green'}">${p.available === false ? 'Archivado' : 'En carta'}</span>
+                      </div>
                     </td><td><a class="button table-action" href="/menu/editar/${p.id}"><i class="bi bi-pencil"></i> Editar</a></td>
                   </tr>
                 `).join('')}
@@ -1079,7 +1122,7 @@
     }
 
     function clearInventoryFilters() {
-      inventoryFilters = { query: '', category: '', stock: 'TODOS' };
+      inventoryFilters = { query: '', category: '', stock: 'TODOS', publication: 'TODOS' };
       renderCurrentView();
     }
 
@@ -1212,7 +1255,7 @@
       refreshReports();
     }
 
-    async function refreshReports() {
+    async function refreshReports(showNotification = true) {
       const requestVersion = ++reportRequestVersion;
       const rangeKey = `${reportDesde}|${reportHasta}`;
       try {
@@ -1225,7 +1268,7 @@
         if (requestVersion !== reportRequestVersion || rangeKey !== `${reportDesde}|${reportHasta}`) return;
         reportData = body;
         renderCurrentView();
-        notify('Reportes actualizados.');
+        if (showNotification) notify('Reportes actualizados.');
       } catch (error) {
         notify(error.message || 'No se pudieron actualizar los reportes.');
       }
@@ -1498,6 +1541,7 @@
           notify(data.error || 'No se pudo registrar el cobro.');
           return;
         }
+        localStorage.setItem('restogestion-data-updated', String(Date.now()));
         closeModal('paymentModal');
         window.location.href = `/caja/comprobante/${data.idComprobante}`;
       } catch (err) {
@@ -1733,6 +1777,7 @@
       iconEl.innerHTML = '<i class="bi bi-shield-lock-fill"></i>';
 
       renderCurrentView();
+      if (view === 'reportes') refreshReports(false);
     }
 
     function renderCurrentView() {

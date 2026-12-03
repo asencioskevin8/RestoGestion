@@ -31,35 +31,38 @@
             <div class="mb-3">
                 <label class="form-label fw-bold">Nombre del Producto / Platillo</label>
                 <input type="text" th:field="*{nombreProducto}" class="form-control" required maxlength="120" placeholder="Ej. Lomo Saltado">
+                <div class="text-danger small" th:if="${#fields.hasErrors('nombreProducto')}" th:errors="*{nombreProducto}"></div>
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-bold">Precio Unitario (S/)</label>
                 <input type="number" step="0.01" min="0.01" th:field="*{precioUnitario}" class="form-control" inputmode="decimal" required placeholder="32.00">
+                <div class="text-danger small" th:if="${#fields.hasErrors('precioUnitario')}" th:errors="*{precioUnitario}"></div>
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-bold">Descripción</label>
                 <textarea th:field="*{descripcion}" class="form-control" maxlength="255" rows="3" placeholder="Describe brevemente el plato"></textarea>
+                <div class="text-danger small" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></div>
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-bold">Stock Inicial de Insumos</label>
                 <input type="number" step="1" min="0" name="stockActual" th:value="${producto.stockActual != null ? #numbers.formatDecimal(producto.stockActual, 1, 0) : '0'}" class="form-control" inputmode="numeric" required placeholder="20">
+                <div class="text-danger small" th:if="${#fields.hasErrors('stockActual')}" th:errors="*{stockActual}"></div>
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-bold">Stock mínimo</label>
                 <input type="number" step="1" min="0" name="stockMinimo" th:value="${producto.stockMinimo != null ? #numbers.formatDecimal(producto.stockMinimo, 1, 0) : '0'}" class="form-control" inputmode="numeric" required placeholder="5">
+                <div class="text-danger small" th:if="${#fields.hasErrors('stockMinimo')}" th:errors="*{stockMinimo}"></div>
             </div>
 
             <div class="form-check form-switch mb-2">
-                <input type="hidden" name="controlaStock" value="false">
                 <input class="form-check-input" type="checkbox" th:field="*{controlaStock}" value="true" id="controlaStock">
                 <label class="form-check-label" for="controlaStock">Controlar stock para disponibilidad</label>
             </div>
             <div class="form-check form-switch mb-3">
-                <input type="hidden" name="disponible" value="false">
                 <input class="form-check-input" type="checkbox" th:field="*{disponible}" value="true" id="disponible">
                 <label class="form-check-label" for="disponible">Producto activo en la carta</label>
             </div>
