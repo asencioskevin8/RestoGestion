@@ -200,6 +200,7 @@
   border-color: var(--pedido-line);
   border-radius: 10px;
   background: #fcfdfc;
+  align-items: stretch;
 }
 
 .pedido-page .item-comanda:focus-within {
@@ -217,6 +218,33 @@
   color: var(--pedido-ink);
   border-color: #dbe4dd;
   border-radius: 8px;
+}
+
+/* Cada plato usa la misma retícula: los controles quedan alineados aunque
+   el selector de producto tenga el aviso de disponibilidad debajo. */
+.pedido-page .item-fields-grid {
+  display: grid;
+  grid-template-columns: minmax(175px, 1.05fr) minmax(300px, 1.9fr) minmax(110px, .7fr) minmax(150px, 1fr);
+  gap: 16px !important;
+  margin: 0;
+}
+
+.pedido-page .item-fields-grid > [class*="col-"] {
+  width: auto;
+  max-width: none;
+  flex: none;
+  padding: 0;
+}
+
+.pedido-page .availability-note {
+  min-height: 15px;
+}
+
+.pedido-page .item-number,
+.pedido-page .remove-item {
+  align-self: center;
+  margin-top: 23px;
+  margin-bottom: 0;
 }
 
 .pedido-page .form-select:focus,
@@ -333,5 +361,26 @@
 
   .pedido-page .pedido-footer {
     padding: 17px 18px;
+  }
+
+  .pedido-page .item-fields-grid {
+    grid-template-columns: 1fr;
+    gap: 12px !important;
+  }
+
+  .pedido-page .item-number,
+  .pedido-page .remove-item {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 980px) {
+  .pedido-page .item-fields-grid {
+    grid-template-columns: minmax(170px, 1fr) minmax(260px, 1.5fr);
+  }
+
+  .pedido-page .item-number,
+  .pedido-page .remove-item {
+    margin-top: 23px;
   }
 }
