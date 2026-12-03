@@ -10,9 +10,6 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Locale;
-
 @Controller
 @RequestMapping("/menu")
 public class ProductoController {
@@ -24,34 +21,9 @@ public class ProductoController {
     private CategoriaRepository categoriaRepository;
 
     @GetMapping
-    public String listarMenu(@RequestParam(required = false) String q,
-                             @RequestParam(required = false) Long categoriaId,
-                             @RequestParam(defaultValue = "TODOS") String stock,
-                             Model model) {
-        String termino = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        String filtroStock = stock == null ? "TODOS" : stock.trim().toUpperCase(Locale.ROOT);
-        List<Producto> productos = productoService.listarTodos().stream()
-                .filter(producto -> termino.isBlank()
-                        || producto.getNombreProducto().toLowerCase(Locale.ROOT).contains(termino)
-                        || (producto.getDescripcion() != null
-                            && producto.getDescripcion().toLowerCase(Locale.ROOT).contains(termino)))
-                .filter(producto -> categoriaId == null
-                        || (producto.getCategoria() != null
-                            && categoriaId.equals(producto.getCategoria().getIdCategoria())))
-                .filter(producto -> switch (filtroStock) {
-                    case "DISPONIBLE" -> producto.getStockActual() != null
-                            && producto.getStockActual().compareTo(java.math.BigDecimal.ZERO) > 0;
-                    case "AGOTADO" -> producto.getStockActual() == null
-                            || producto.getStockActual().compareTo(java.math.BigDecimal.ZERO) <= 0;
-                    default -> true;
-                })
-                .toList();
-        model.addAttribute("productos", productos);
-        model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
-        model.addAttribute("filtroNombre", q == null ? "" : q);
-        model.addAttribute("filtroCategoria", categoriaId);
-        model.addAttribute("filtroStock", filtroStock);
-        return "menu/index";
+    public String listarMenu() {
+        // /menu era la vista antigua. El inventario oficial vive dentro del panel administrativo.
+        return "redirect:/?vista=inventario";
     }
 
     @GetMapping("/nuevo")
@@ -65,7 +37,7 @@ public class ProductoController {
     public String mostrarFormularioEditar(@PathVariable("id") Long id, Model model) {
         Producto producto = productoService.obtenerPorId(id);
         if (producto == null) {
-            return "redirect:/menu";
+            return "redirect:/?vista=inventario";
         }
         model.addAttribute("producto", producto);
         model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
@@ -95,12 +67,12 @@ public class ProductoController {
         if (producto.getControlaStock() == null) producto.setControlaStock(true);
         if (producto.getDisponible() == null) producto.setDisponible(true);
         productoService.guardar(producto);
-        return "redirect:/menu";
+        return "redirect:/?vista=inventario";
     }
 
     @PostMapping("/eliminar/{id}")
     public String eliminarProducto(@PathVariable("id") Long id) {
         productoService.eliminar(id);
-        return "redirect:/menu";
+        return "redirect:/?vista=inventario";
     }
 }

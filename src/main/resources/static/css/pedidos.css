@@ -45,3 +45,293 @@
   .pedido-footer { padding: 17px 18px; }
   .form-actions { flex-direction: column-reverse; }
 }
+
+/* Identidad visual compartida con el panel administrativo. */
+.pedido-page {
+  --pedido-ink: #24312d;
+  --pedido-muted: #78847f;
+  --pedido-line: #e4e9e3;
+  --pedido-paper: #ffffff;
+  --pedido-canvas: #f5f6f2;
+  --pedido-green: #34765a;
+  --pedido-green-dark: #285c46;
+  --pedido-green-soft: #e8f2ec;
+  --pedido-coral: #ed765b;
+  --pedido-coral-soft: #fff0ea;
+  min-width: 320px;
+  color: var(--pedido-ink);
+  background: var(--pedido-canvas);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.pedido-page .pedido-shell {
+  border-color: var(--pedido-line);
+  border-radius: 12px;
+  background: var(--pedido-paper);
+  box-shadow: 0 12px 32px rgba(39, 55, 45, .055);
+}
+
+.pedido-page .pedido-header {
+  padding: 29px 32px 24px;
+  border-bottom-color: var(--pedido-line);
+  background: linear-gradient(135deg, #fff, #fbfdfb);
+}
+
+.pedido-page .pedido-eyebrow {
+  color: var(--pedido-green);
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+.pedido-page .pedido-header h1 {
+  color: var(--pedido-ink);
+  font-size: 25px;
+  font-weight: 720;
+  letter-spacing: -.65px;
+}
+
+.pedido-page .pedido-header p,
+.pedido-page .section-heading p {
+  color: var(--pedido-muted) !important;
+}
+
+.pedido-page .mesa-badge {
+  min-width: 132px;
+  border-color: #c7ddd0;
+  border-radius: 9px;
+  color: var(--pedido-green);
+  background: var(--pedido-green-soft);
+}
+
+.pedido-page .mesa-badge-label,
+.pedido-page .form-label span {
+  color: var(--pedido-muted);
+}
+
+.pedido-page .pedido-section {
+  padding-top: 25px;
+}
+
+.pedido-page .section-heading h2,
+.pedido-page .form-label {
+  color: var(--pedido-ink);
+}
+
+.pedido-page .section-heading h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pedido-page .btn {
+  border-radius: 7px;
+  font-weight: 600;
+}
+
+.pedido-page .btn-primary {
+  border-color: var(--pedido-green);
+  color: #fff;
+  background: var(--pedido-green);
+}
+
+.pedido-page .btn-primary:hover,
+.pedido-page .btn-primary:focus-visible {
+  border-color: var(--pedido-green-dark);
+  background: var(--pedido-green-dark);
+}
+
+.pedido-page .btn-outline-primary {
+  border-color: var(--pedido-green);
+  color: var(--pedido-green);
+}
+
+.pedido-page .btn-outline-primary:hover,
+.pedido-page .btn-outline-primary:focus-visible {
+  border-color: var(--pedido-green);
+  color: var(--pedido-green-dark);
+  background: var(--pedido-green-soft);
+}
+
+.pedido-page .btn-light {
+  border-color: var(--pedido-line);
+  color: var(--pedido-ink);
+  background: #fff;
+}
+
+.pedido-page .btn-light:hover,
+.pedido-page .btn-light:focus-visible {
+  border-color: #c7ddd0;
+  color: var(--pedido-green);
+  background: #fbfdfb;
+}
+
+.pedido-page .btn-outline-danger {
+  border-color: #d8897b;
+  color: var(--pedido-coral);
+}
+
+.pedido-page .btn-outline-danger:hover,
+.pedido-page .btn-outline-danger:focus-visible {
+  border-color: var(--pedido-coral);
+  color: #fff;
+  background: var(--pedido-coral);
+}
+
+.pedido-page .input-group {
+  overflow: hidden;
+  border: 1px solid var(--pedido-line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.pedido-page .input-group-text,
+.pedido-page .input-group .form-control {
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+}
+
+.pedido-page .input-group-text {
+  color: var(--pedido-green);
+  background: #fbfdfb;
+}
+
+.pedido-page .item-comanda {
+  padding: 17px 15px;
+  border-color: var(--pedido-line);
+  border-radius: 10px;
+  background: #fcfdfc;
+}
+
+.pedido-page .item-comanda:focus-within {
+  border-color: #b9d0c1;
+  box-shadow: 0 0 0 3px rgba(52, 118, 90, .08);
+}
+
+.pedido-page .item-number {
+  color: var(--pedido-green);
+  background: var(--pedido-green-soft);
+}
+
+.pedido-page .form-select,
+.pedido-page .form-control {
+  color: var(--pedido-ink);
+  border-color: #dbe4dd;
+  border-radius: 8px;
+}
+
+.pedido-page .form-select:focus,
+.pedido-page .form-control:focus {
+  border-color: #81b293;
+  box-shadow: 0 0 0 .2rem rgba(52, 118, 90, .13);
+}
+
+.pedido-page .availability-note {
+  color: var(--pedido-green);
+}
+
+.pedido-page .remove-item {
+  border-color: #d8897b;
+  color: var(--pedido-coral);
+}
+
+.pedido-page .remove-item:hover,
+.pedido-page .remove-item:focus-visible {
+  border-color: var(--pedido-coral);
+  color: #fff;
+  background: var(--pedido-coral);
+}
+
+.pedido-page .pedido-notes {
+  padding-top: 17px;
+}
+
+.pedido-page .pedido-footer {
+  margin-top: 25px;
+  padding: 18px 32px;
+  border-top-color: var(--pedido-line);
+  background: #fbfcfb;
+}
+
+.pedido-page .order-summary {
+  color: var(--pedido-muted);
+}
+
+.pedido-page .summary-total {
+  color: var(--pedido-green);
+}
+
+/* La lista de pedidos del mesero usa los mismos componentes que el resto del panel. */
+.pedido-page.pedidos-list-page .orders-header h1 {
+  color: var(--pedido-ink);
+  font-weight: 720;
+}
+
+.pedido-page.pedidos-list-page .orders-header .text-primary,
+.pedido-page.pedidos-list-page .text-primary {
+  color: var(--pedido-green) !important;
+}
+
+.pedido-page.pedidos-list-page .orders-summary .card,
+.pedido-page.pedidos-list-page > .card {
+  border: 1px solid var(--pedido-line) !important;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(39, 55, 45, .055) !important;
+}
+
+.pedido-page.pedidos-list-page .orders-summary .card-body {
+  padding: 15px;
+}
+
+.pedido-page.pedidos-list-page .orders-summary .text-warning {
+  color: #bd8540 !important;
+}
+
+.pedido-page.pedidos-list-page .orders-summary .text-info,
+.pedido-page.pedidos-list-page .orders-summary .text-success {
+  color: var(--pedido-green) !important;
+}
+
+.pedido-page.pedidos-list-page .order-filters .btn-primary {
+  border-color: var(--pedido-green);
+  background: var(--pedido-green);
+}
+
+.pedido-page.pedidos-list-page .order-filters .btn-outline-primary {
+  border-color: var(--pedido-green);
+  color: var(--pedido-green);
+}
+
+.pedido-page.pedidos-list-page .order-filters .btn-outline-primary:hover,
+.pedido-page.pedidos-list-page .order-filters .btn-outline-primary:focus-visible {
+  color: var(--pedido-green-dark);
+  background: var(--pedido-green-soft);
+}
+
+.pedido-page.pedidos-list-page .orders-table thead {
+  color: #fff;
+  background: var(--pedido-ink);
+}
+
+.pedido-page.pedidos-list-page .orders-table thead th {
+  border-bottom-color: var(--pedido-ink);
+  background: var(--pedido-ink);
+}
+
+.pedido-page.pedidos-list-page .orders-table tbody tr:hover {
+  background: #fbfdfb;
+}
+
+.pedido-page.pedidos-list-page .orders-table .text-primary {
+  color: var(--pedido-green) !important;
+}
+
+@media (max-width: 640px) {
+  .pedido-page .pedido-header,
+  .pedido-page .pedido-section {
+    padding-inline: 18px;
+  }
+
+  .pedido-page .pedido-footer {
+    padding: 17px 18px;
+  }
+}

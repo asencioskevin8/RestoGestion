@@ -94,7 +94,7 @@
             <ul class="list-unstyled mb-0" style="display: grid; gap: 6px;">
               <li th:each="det : ${pedido.detalles}" class="d-flex justify-content-between align-items-start border-bottom pb-1">
                 <div>
-                  <span class="badge green" th:text="${det.cantidad}">2</span>
+                  <span class="badge green" th:text="${#numbers.formatDecimal(det.cantidad, 1, 0)}">2</span>
                   <strong th:text="${det.producto.nombreProducto}">Lomo Saltado</strong>
                   <div class="text-danger fst-italic" style="font-size: 10px;" th:if="${det.observaciones != null and !det.observaciones.isEmpty()}">
                     Nota: <span th:text="${det.observaciones}">Sin cebolla</span>

@@ -93,8 +93,9 @@ public class PedidoService {
 
         for (DetalleItemDTO item : items) {
             if (item == null || item.idProducto == null || item.cantidad == null
-                    || item.cantidad.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new IllegalArgumentException("Cada detalle debe tener producto y una cantidad mayor a cero");
+                    || item.cantidad.compareTo(BigDecimal.ZERO) <= 0
+                    || item.cantidad.stripTrailingZeros().scale() > 0) {
+                throw new IllegalArgumentException("Cada detalle debe tener producto y una cantidad entera mayor a cero");
             }
             Producto prod = productoRepository.findById(item.idProducto)
                     .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado con ID: " + item.idProducto));

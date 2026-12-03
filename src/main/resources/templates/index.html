@@ -1806,7 +1806,9 @@
     applyTheme(localStorage.getItem('restogestion-theme') || 'light');
     syncBackendData();
     startRealtimeSync();
-    setView('dashboard');
+    const requestedView = new URLSearchParams(window.location.search).get('vista');
+    const allowedViews = ['dashboard', 'salon', 'detalleMesa', 'comanda', 'inventario', 'carta', 'promociones', 'cocina', 'cliente', 'usuarios', 'reportes'];
+    setView(allowedViews.includes(requestedView) ? requestedView : 'dashboard');
   </script>
 </body>
 </html>

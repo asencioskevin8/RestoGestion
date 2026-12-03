@@ -14,9 +14,8 @@
         <div class="container flex-wrap gap-2">
             <a class="navbar-brand fw-bold" th:href="@{/panel}"><i class="bi bi-cup-hot-fill me-2"></i>RestoGestión</a>
             <div class="navbar-nav flex-row flex-wrap gap-2 align-items-center">
-                <a class="nav-link active" href="/menu">Carta e Inventario</a>
+                <a class="nav-link active" href="/?vista=inventario">Inventario</a>
                 <a class="nav-link" th:href="@{/panel}">Panel</a>
-                <form th:action="@{/logout}" method="post" class="ms-2"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="btn btn-sm btn-outline-light" type="submit">Salir</button></form>
             </div>
         </div>
     </nav>
@@ -76,7 +75,7 @@
                         <td th:text="${prod.idProducto}">1</td>
                         <td class="fw-semibold" th:text="${prod.nombreProducto}">Ceviche Mixto</td>
                         <td th:text="${#numbers.formatDecimal(prod.precioUnitario, 1, 'COMMA', 2, 'POINT')}">35.00</td>
-                        <td th:text="${prod.stockActual}">12</td>
+                        <td th:text="${#numbers.formatDecimal(prod.stockActual, 1, 0)}">12</td>
                         <td>
                             <span th:if="${prod.stockActual > prod.stockMinimo}" class="badge bg-success">Disponible</span>
                             <span th:if="${prod.stockActual <= prod.stockMinimo and prod.stockActual > 0}" class="badge bg-warning text-dark">Poco stock</span>

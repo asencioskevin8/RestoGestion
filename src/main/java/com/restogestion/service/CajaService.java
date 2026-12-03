@@ -273,8 +273,9 @@ public class CajaService {
         for (AsignacionDetalle asignacion : asignaciones) {
             if (asignacion == null || asignacion.idDetalle == null || asignacion.cuenta == null
                     || asignacion.cantidad == null || asignacion.cantidad.signum() <= 0
+                    || asignacion.cantidad.stripTrailingZeros().scale() > 0
                     || asignacion.cuenta < 1 || asignacion.cuenta > cantidadCuentas) {
-                throw new IllegalArgumentException("La distribución de productos no es válida");
+                throw new IllegalArgumentException("La distribución de productos debe usar cantidades enteras válidas");
             }
             DetallePedido detalle = detallesDisponibles.get(asignacion.idDetalle);
             if (detalle == null) throw new IllegalArgumentException("El producto no pertenece a los pedidos pendientes");
