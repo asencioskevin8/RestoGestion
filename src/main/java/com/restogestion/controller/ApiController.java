@@ -145,8 +145,9 @@ public class ApiController {
     public ResponseEntity<?> crearPromocion(@RequestBody Promocion promocion) {
         if (promocion.getNombre() == null || promocion.getNombre().isBlank()
                 || promocion.getFechaInicio() == null || promocion.getFechaFin() == null
-                || promocion.getFechaFin().isBefore(promocion.getFechaInicio())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre y fechas válidas"));
+                || promocion.getFechaFin().isBefore(promocion.getFechaInicio())
+                || !descuentoValido(promocion.getDescuento())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre, fechas válidas y un descuento entre 0 y 100"));
         }
         promocion.setIdPromocion(null);
         promocion.setActivo(true);
@@ -158,8 +159,9 @@ public class ApiController {
     public ResponseEntity<?> actualizarPromocion(@PathVariable Long id, @RequestBody Promocion datos) {
         if (datos.getNombre() == null || datos.getNombre().isBlank()
                 || datos.getFechaInicio() == null || datos.getFechaFin() == null
-                || datos.getFechaFin().isBefore(datos.getFechaInicio())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre y fechas válidas"));
+                || datos.getFechaFin().isBefore(datos.getFechaInicio())
+                || !descuentoValido(datos.getDescuento())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre, fechas válidas y un descuento entre 0 y 100"));
         }
         return promocionRepository.findById(id).map(actual -> {
             actual.setNombre(datos.getNombre().trim());
@@ -183,6 +185,11 @@ public class ApiController {
         if (promocion.getProductos() == null || promocion.getProductos().isEmpty()) return new LinkedHashSet<>();
         List<Long> ids = promocion.getProductos().stream().map(Producto::getIdProducto).filter(Objects::nonNull).toList();
         return new LinkedHashSet<>(productoRepository.findAllById(ids));
+    }
+
+    private boolean descuentoValido(BigDecimal descuento) {
+        return descuento == null || (descuento.compareTo(BigDecimal.ZERO) >= 0
+                && descuento.compareTo(BigDecimal.valueOf(100)) <= 0);
     }
 
     @PutMapping("/promociones/{id}/estado")

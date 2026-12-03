@@ -55,7 +55,7 @@
             <div class="avatar" id="profileIcon"><i class="bi bi-person-fill"></i></div>
             <div>
               <div class="profile-name">Turno de servicio</div>
-              <div class="profile-role" id="profileRole">Mesero</div>
+              <div class="profile-role" id="profileRole">Administrador</div>
             </div>
           </div>
           <form th:action="@{/logout}" method="post" style="margin:0;">
@@ -466,7 +466,7 @@
       const inAccount = tables.filter(t => t.status === 'En cuenta').length;
       const totalRec = Number(cashSummary.totalRecaudado || 0);
 
-      return `${heading('Turno de servicio · En vivo', 'Resumen del salón', 'Consulta el estado actual de las mesas y la actividad del salón.', '<a class="button primary" href="/mesas"><i class="bi bi-grid"></i> Gestionar mesas</a>')}
+      return `${heading('Administración · Consulta', 'Resumen del salón', 'Consulta el estado actual de las mesas y la actividad del salón.', '')}
         <section class="metrics" aria-label="Resumen del turno">
           <article class="metric">
             <div>
@@ -524,14 +524,7 @@
                   <span>Capacidad: ${t.people}/${t.capacity}</span>
                   <span>${t.status === 'En cuenta' ? 'Cuenta lista' : t.time}</span>
                 </div>
-                ${t.status === 'En cuenta' 
-                  ? `<button class="button primary" onclick="openPaymentModal('${t.no}')"><i class="bi bi-credit-card"></i> Cobrar cuenta →</button>`
-                  : t.status === 'Limpieza'
-                  ? `<button class="button" onclick="cleanTable('${t.no}')"><i class="bi bi-check2-circle"></i> Marcar libre</button>`
-                  : t.status === 'Libre' || t.status === 'Reservada'
-                  ? `<a class="button" href="/mesas">${t.status === 'Reservada' ? 'Recibir clientes' : 'Abrir mesa'} <span aria-hidden="true">→</span></a>`
-                  : `<button class="button" onclick="openTableDetail('${t.no}')">${t.status === 'Ocupada' ? 'Ver detalle' : 'Consultar mesa'} <span aria-hidden="true">→</span></button>`
-                }
+                <button class="button" onclick="openTableDetail('${t.no}')">Ver detalle <span aria-hidden="true">→</span></button>
               </article>
             `).join('')}
           </div>
@@ -835,9 +828,7 @@
                     ${t.items.join('<br>')}
                     ${t.note ? `<br><em>Nota: ${escapeHtml(t.note)}</em>` : ''}
                   </div>
-                  <button class="button full" onclick="advanceTicketBackend(${t.idPedido})">
-                    ${t.state === 'Pendiente' ? 'Iniciar preparación' : t.state === 'Preparando' ? 'Marcar listo' : 'Despachar'}
-                  </button>
+                  <div class="section-note" role="status"><i class="bi bi-eye"></i> Vista de solo lectura para el administrador</div>
                 </article>
               `).join('') : '<div class="empty">Sin pedidos en este estado</div>'}
             </section>`; 
@@ -1414,23 +1405,8 @@
 
       const roleEl = document.getElementById('profileRole');
       const iconEl = document.getElementById('profileIcon');
-
-      if (view === 'dashboard' || view === 'inventario' || view === 'detalleMesa' || view === 'carta' || view === 'promociones' || view === 'usuarios' || view === 'reportes') {
-        roleEl.textContent = 'Administrador';
-        iconEl.innerHTML = '<i class="bi bi-shield-lock-fill"></i>';
-      } else if (view === 'cocina') {
-        roleEl.textContent = 'Cocinero';
-        iconEl.innerHTML = '<i class="bi bi-fire"></i>';
-      } else if (view === 'caja') {
-        roleEl.textContent = 'Cajero';
-        iconEl.innerHTML = '<i class="bi bi-cash-stack"></i>';
-      } else if (view === 'cliente') {
-        roleEl.textContent = 'Cliente';
-        iconEl.innerHTML = '<i class="bi bi-person"></i>';
-      } else {
-        roleEl.textContent = 'Mesero';
-        iconEl.innerHTML = '<i class="bi bi-person-badge"></i>';
-      }
+      roleEl.textContent = 'Administrador';
+      iconEl.innerHTML = '<i class="bi bi-shield-lock-fill"></i>';
 
       renderCurrentView();
     }

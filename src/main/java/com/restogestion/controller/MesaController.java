@@ -5,6 +5,7 @@ import com.restogestion.service.MesaService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
@@ -122,6 +123,7 @@ public class MesaController {
     // ----------------------------------------------------------
     // OPERACIÓN DEL SALÓN (estado y comensales)
     // ----------------------------------------------------------
+    @PreAuthorize("hasRole('MESERO')")
     @PostMapping("/{id}/abrir")
     public String abrir(@PathVariable("id") Long id,
                         @RequestParam(name = "comensales", defaultValue = "0") int comensales,
@@ -137,6 +139,7 @@ public class MesaController {
         return volver(filtro);
     }
 
+    @PreAuthorize("hasRole('MESERO')")
     @PostMapping("/{id}/comensales")
     public String comensales(@PathVariable("id") Long id,
                              @RequestParam(name = "comensales", defaultValue = "0") int comensales,
@@ -152,6 +155,7 @@ public class MesaController {
         return volver(filtro);
     }
 
+    @PreAuthorize("hasRole('MESERO')")
     @PostMapping("/{id}/estado")
     public String cambiarEstado(@PathVariable("id") Long id,
                                 @RequestParam("estado") String estado,
