@@ -90,6 +90,9 @@ public class CajaService {
         }
         Mesa mesa = mesaRepository.findByNumeroMesa(numeroMesa)
                 .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada: " + numeroMesa));
+        if (!"CUENTA".equalsIgnoreCase(mesa.getEstado())) {
+            throw new IllegalStateException("La mesa " + numeroMesa + " no está pendiente de cobro");
+        }
 
         List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
         Pedido pedido = pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
@@ -109,11 +112,14 @@ public class CajaService {
         BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
         BigDecimal igv = total.subtract(subtotal);
 
-        BigDecimal recibido = montoRecibido != null ? montoRecibido : total;
-        if (recibido.compareTo(total) < 0) {
+        boolean pagoEnEfectivo = "EFECTIVO".equalsIgnoreCase(metodo.getNombreMetodo());
+        // En pagos digitales o con tarjeta no existe efectivo recibido ni vuelto.
+        // El monto informado por el navegador no debe alterar el comprobante.
+        BigDecimal recibido = pagoEnEfectivo && montoRecibido != null ? montoRecibido : total;
+        if (pagoEnEfectivo && recibido.compareTo(total) < 0) {
             throw new IllegalArgumentException("El monto recibido es menor al total del pedido");
         }
-        BigDecimal vuelto = recibido.subtract(total);
+        BigDecimal vuelto = pagoEnEfectivo ? recibido.subtract(total) : BigDecimal.ZERO;
 
         String modalidad = tipoComprobante == null ? "" : tipoComprobante.trim().toUpperCase();
         if (!List.of("BOLETA_SIMPLE", "BOLETA_DNI", "FACTURA").contains(modalidad)) {

@@ -53,7 +53,7 @@
               <small class="document-status d-block text-muted mb-2">Valida el DNI o RUC antes de registrar el comprobante.</small>
             </div>
 
-            <label class="form-label">Método de pago</label><select class="form-select mb-2" name="metodoPago"><option>EFECTIVO</option><option>TARJETA</option><option>YAPE</option><option>PLIN</option></select>
+            <label class="form-label">Método de pago</label><select class="form-select mb-2" name="metodoPago" onchange="configurarPago(this.form)"><option>EFECTIVO</option><option>TARJETA</option><option>YAPE</option><option>PLIN</option></select>
             <input class="form-control mb-3" type="number" step="0.01" min="0" name="montoRecibido" placeholder="Monto recibido">
             <button class="btn btn-primary w-100" type="submit" th:disabled="${sesion == null}">Registrar y ver comprobante</button>
           </form>
@@ -96,8 +96,17 @@ async function validarDocumento(form) {
   } catch (error) { estado.textContent = error.message; estado.className = 'document-status d-block text-danger mb-2'; }
 }
 
-function prepararComprobante(form) { configurarComprobante(form); return form.checkValidity(); }
-document.querySelectorAll('form[action$="/caja/cobrar"]').forEach(configurarComprobante);
+function configurarPago(form) {
+  const efectivo = form.metodoPago.value === 'EFECTIVO';
+  const monto = form.montoRecibido;
+  monto.disabled = !efectivo;
+  monto.required = false;
+  monto.placeholder = efectivo ? 'Monto recibido (opcional si es exacto)' : 'No aplica para este método';
+  if (!efectivo) monto.value = '';
+}
+
+function prepararComprobante(form) { configurarComprobante(form); configurarPago(form); return form.checkValidity(); }
+document.querySelectorAll('form[action$="/caja/cobrar"]').forEach(form => { configurarComprobante(form); configurarPago(form); });
 </script>
 </body>
 </html>

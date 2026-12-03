@@ -50,6 +50,7 @@ class CajaServiceTest {
 
         mesa = new Mesa("M01", 4);
         mesa.setIdMesa(1L);
+        mesa.setEstado("CUENTA");
         pedido = new Pedido();
         pedido.setIdPedido(9L);
         pedido.setMesa(mesa);
@@ -104,6 +105,44 @@ class CajaServiceTest {
         assertEquals("El monto recibido es menor al total del pedido", error.getMessage());
         verify(comprobanteRepository, never()).save(any(ComprobantePago.class));
         verify(sesionRepository, never()).save(any(SesionCaja.class));
+    }
+
+    @Test
+    void registrarCobroNoCalculaVueltoParaPagoDigital() {
+        MetodoPago yape = new MetodoPago("YAPE", true);
+        when(metodoRepository.findByNombreMetodo("YAPE")).thenReturn(Optional.of(yape));
+
+        ComprobantePago comprobante = service.registrarCobro(
+                "M01", "BOLETA_SIMPLE", "YAPE",
+                null, null, null, null, BigDecimal.valueOf(150));
+
+        assertEquals(BigDecimal.valueOf(100), comprobante.getMontoRecibido());
+        assertEquals(BigDecimal.ZERO, comprobante.getVueltoEntregado());
+    }
+
+    @Test
+    void registrarCobroRechazaPedidoYaCobrado() {
+        when(comprobanteRepository.findByPedidoIdPedido(9L))
+                .thenReturn(Optional.of(new ComprobantePago()));
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, () ->
+                service.registrarCobro("M01", "BOLETA_SIMPLE", "EFECTIVO",
+                        null, null, null, null, BigDecimal.valueOf(100)));
+
+        assertEquals("El pedido ya tiene un comprobante registrado", error.getMessage());
+        verify(comprobanteRepository, never()).save(any(ComprobantePago.class));
+    }
+
+    @Test
+    void registrarCobroRechazaMesaQueAunNoEstaEnCuenta() {
+        mesa.setEstado("OCUPADA");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, () ->
+                service.registrarCobro("M01", "BOLETA_SIMPLE", "EFECTIVO",
+                        null, null, null, null, BigDecimal.valueOf(100)));
+
+        assertEquals("La mesa M01 no está pendiente de cobro", error.getMessage());
+        verify(comprobanteRepository, never()).save(any(ComprobantePago.class));
     }
 
     @Test

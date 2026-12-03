@@ -55,8 +55,13 @@ public class CajaController {
         model.addAttribute("saldoEsperado", sesion == null ? BigDecimal.ZERO : cajaService.calcularSaldoEsperado(sesion));
         model.addAttribute("mesas", mesas);
         model.addAttribute("pedidosPorMesa", pedidosPorMesa);
-        model.addAttribute("pedidosActivos", pedidoRepository.findByEstadoPedidoIn(
-                java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO")));
+        // Un pedido con comprobante ya no debe aparecer como pendiente para caja.
+        List<Pedido> pedidosPendientes = pedidoRepository.findByEstadoPedidoIn(
+                        java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"))
+                .stream()
+                .filter(pedido -> comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isEmpty())
+                .toList();
+        model.addAttribute("pedidosActivos", pedidosPendientes);
         return "caja/index";
     }
 
