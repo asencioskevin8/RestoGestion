@@ -61,13 +61,20 @@ public class Producto {
 
     @PrePersist
     public void prePersist() {
+        normalizarTexto();
         this.creadoEn = LocalDateTime.now();
         this.actualizadoEn = LocalDateTime.now();
     }
 
     @PreUpdate
     public void preUpdate() {
+        normalizarTexto();
         this.actualizadoEn = LocalDateTime.now();
+    }
+
+    private void normalizarTexto() {
+        this.nombreProducto = TextoNormalizador.corregir(this.nombreProducto);
+        this.descripcion = TextoNormalizador.corregir(this.descripcion);
     }
 
     public Producto() {}
@@ -79,10 +86,10 @@ public class Producto {
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
     public String getNombreProducto() { return TextoNormalizador.corregir(nombreProducto); }
-    public void setNombreProducto(String nombreProducto) { this.nombreProducto = nombreProducto; }
+    public void setNombreProducto(String nombreProducto) { this.nombreProducto = TextoNormalizador.corregir(nombreProducto); }
 
     public String getDescripcion() { return TextoNormalizador.corregir(descripcion); }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = TextoNormalizador.corregir(descripcion); }
 
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
     public void setPrecioUnitario(BigDecimal precioUnitario) { this.precioUnitario = precioUnitario; }

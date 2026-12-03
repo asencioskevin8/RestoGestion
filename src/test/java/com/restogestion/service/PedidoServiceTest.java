@@ -86,7 +86,7 @@ class PedidoServiceTest {
                 service.registrarComanda("M01", "SALON", null,
                         List.of(new PedidoService.DetalleItemDTO(10L, BigDecimal.valueOf(4), null))));
 
-        assertEquals("Stock insuficiente para: Ceviche Clásico", error.getMessage());
+        assertEquals("Stock insuficiente para: Ceviche Clasico", error.getMessage());
         verify(productoRepository, never()).save(any(Producto.class));
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }

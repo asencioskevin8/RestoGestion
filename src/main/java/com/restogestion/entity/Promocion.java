@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import com.restogestion.util.TextoNormalizador;
 
 @Entity
 @Table(name = "promociones")
@@ -45,12 +46,19 @@ public class Promocion {
 
     public Promocion() {}
 
+    @PrePersist
+    @PreUpdate
+    public void normalizarTexto() {
+        this.nombre = TextoNormalizador.corregir(this.nombre);
+        this.descripcion = TextoNormalizador.corregir(this.descripcion);
+    }
+
     public Long getIdPromocion() { return idPromocion; }
     public void setIdPromocion(Long idPromocion) { this.idPromocion = idPromocion; }
-    public String getNombre() { return nombre; }
-    public void setNombre(String nombre) { this.nombre = nombre; }
-    public String getDescripcion() { return descripcion; }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public String getNombre() { return TextoNormalizador.corregir(nombre); }
+    public void setNombre(String nombre) { this.nombre = TextoNormalizador.corregir(nombre); }
+    public String getDescripcion() { return TextoNormalizador.corregir(descripcion); }
+    public void setDescripcion(String descripcion) { this.descripcion = TextoNormalizador.corregir(descripcion); }
     public BigDecimal getDescuento() { return descuento; }
     public void setDescuento(BigDecimal descuento) { this.descuento = descuento; }
     public LocalDate getFechaInicio() { return fechaInicio; }

@@ -276,13 +276,13 @@ INSERT INTO roles (nombre, descripcion) VALUES
 INSERT INTO configuracion_restaurante
     (nombre_negocio, ruc, descripcion, direccion, telefono_redes, color_principal, color_secundario, logo_url)
 VALUES
-    ('Mar y Limón Cevichería', '20601234567', 'Sabores marinos preparados al momento', 'Av. La Marina 1234, San Miguel, Lima', '912268166', '#1f7660', '#e9785e', NULL);
+    ('Mar y Limon Cevicheria', '20601234567', 'Sabores marinos preparados al momento', 'Av. La Marina 1234, San Miguel, Lima', '912268166', '#1f7660', '#e9785e', NULL);
 
 -- Promociones de demostración; el administrador puede editarlas desde el panel.
 INSERT INTO promociones
     (nombre, descripcion, descuento, fecha_inicio, fecha_fin, activo)
 VALUES
-    ('Combo cevichero', 'Ceviche clásico y chicharrón de pescado', 10.00, '2026-01-01', '2026-12-31', TRUE),
+    ('Combo cevichero', 'Ceviche clasico y chicharron de pescado', 10.00, '2026-01-01', '2026-12-31', TRUE),
     ('Jalea familiar especial', 'Precio promocional para compartir', 8.00, '2026-01-01', '2026-12-31', TRUE);
 
 -- Usuarios 

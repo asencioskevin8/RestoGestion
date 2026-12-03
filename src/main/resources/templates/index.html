@@ -101,6 +101,7 @@
     let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
     let dashboardPeriod = 'month';
     let dashboardMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    let dashboardWeek = '1';
     let syncInProgress = false;
     let realtimeTimer;
 
@@ -359,6 +360,7 @@
 
     function setDashboardPeriod(period) {
       dashboardPeriod = period;
+      if (period === 'week' && !dashboardWeekOptions().some(option => option.value === dashboardWeek)) dashboardWeek = '1';
       renderCurrentView();
     }
 
@@ -384,14 +386,57 @@
       return [...months].sort().reverse();
     }
 
+    function dashboardWeekOptions(month = dashboardMonth) {
+      const monthStart = dashboardMonthDate(month);
+      const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+      const firstSunday = new Date(monthStart);
+      firstSunday.setDate(firstSunday.getDate() - firstSunday.getDay());
+      const options = [{ value: 'ALL', label: 'Todas las semanas' }];
+      let weekStart = firstSunday;
+      let number = 1;
+      while (weekStart <= monthEnd) {
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        options.push({ value: String(number), label: `Semana ${number} (${dashboardDateRangeLabel(weekStart, weekEnd)})` });
+        weekStart = new Date(weekStart);
+        weekStart.setDate(weekStart.getDate() + 7);
+        number += 1;
+      }
+      return options;
+    }
+
+    function dashboardDateRangeLabel(start, end) {
+      const format = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' });
+      return `${format(start)} – ${format(end)}`;
+    }
+
+    function dashboardSelectedWeekBounds(month = dashboardMonth, week = dashboardWeek) {
+      const monthStart = dashboardMonthDate(month);
+      const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+      const firstSunday = new Date(monthStart);
+      firstSunday.setDate(firstSunday.getDate() - firstSunday.getDay());
+      if (week === 'ALL') {
+        return { start: monthStart, end: new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1) };
+      }
+      const start = new Date(firstSunday);
+      start.setDate(start.getDate() + (Math.max(1, Number(week) || 1) - 1) * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 7);
+      return { start, end };
+    }
+
+    function setDashboardWeek(value) {
+      dashboardWeek = value;
+      dashboardPeriod = 'week';
+      renderCurrentView();
+    }
+
     function dashboardRows(period, month = dashboardMonth) {
       const now = new Date();
       let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       if (period === 'week') {
-        const day = start.getDay() || 7;
-        start.setDate(start.getDate() - day + 1);
-        end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+        ({ start, end } = dashboardSelectedWeekBounds(month));
       } else if (period === 'month') {
         start = dashboardMonthDate(month);
         end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
@@ -410,56 +455,62 @@
         return { label: dashboardMonthLabel(previousKey), rows: dashboardRows('month', previousKey) };
       }
       const now = new Date();
-      const currentStart = period === 'week'
-        ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() || 7) - 1))
-        : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const currentBounds = period === 'week'
+        ? dashboardSelectedWeekBounds()
+        : { start: new Date(now.getFullYear(), now.getMonth(), now.getDate()), end: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) };
       const days = period === 'week' ? 7 : 1;
-      const previousStart = new Date(currentStart);
+      const previousStart = new Date(currentBounds.start);
       previousStart.setDate(previousStart.getDate() - days);
       return {
         label: period === 'week' ? 'Semana anterior' : 'Día anterior',
         rows: (reportData.cobros || []).filter(row => {
           const date = new Date(row.fecha);
-          return !Number.isNaN(date.getTime()) && date >= previousStart && date < currentStart;
+          return !Number.isNaN(date.getTime()) && date >= previousStart && date < currentBounds.start;
         })
       };
     }
 
     function dashboardWeeklyRows(month = dashboardMonth) {
-      const start = dashboardMonthDate(month);
-      const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-      return [1, 8, 15, 22].map((from, index, starts) => {
-        const to = index === starts.length - 1 ? lastDay + 1 : starts[index + 1];
+      return dashboardWeekOptions(month).filter(option => option.value !== 'ALL').map(option => {
+        const bounds = dashboardSelectedWeekBounds(month, option.value);
         const rows = (reportData.cobros || []).filter(row => {
           const date = new Date(row.fecha);
-          return !Number.isNaN(date.getTime()) && date.getFullYear() === start.getFullYear()
-            && date.getMonth() === start.getMonth() && date.getDate() >= from && date.getDate() < to;
+          return !Number.isNaN(date.getTime()) && date >= bounds.start && date < bounds.end;
         });
-        return { label: `Sem. ${index + 1}`, range: `${from}–${to - 1}`, total: rows.reduce((sum, row) => sum + Number(row.total || 0), 0), orders: rows.length };
+        return { label: option.label.split(' (')[0].replace('Semana', 'Sem.'), range: option.label.match(/\((.*)\)$/)?.[1] || '', total: rows.reduce((sum, row) => sum + Number(row.total || 0), 0), orders: rows.length };
       });
     }
 
     function setDashboardMonth(value) {
+      const keepWeek = dashboardPeriod === 'week';
       dashboardMonth = value;
-      dashboardPeriod = 'month';
+      if (!keepWeek) dashboardPeriod = 'month';
+      if (keepWeek && !dashboardWeekOptions(value).some(option => option.value === dashboardWeek)) dashboardWeek = '1';
       renderCurrentView();
     }
 
     function dashboardPeriodName() {
-      return dashboardPeriod === 'day' ? 'Día actual' : dashboardPeriod === 'week' ? 'Semana actual' : `Mes de ${dashboardMonthLabel()}`;
+      return dashboardPeriod === 'day' ? 'Día actual' : dashboardPeriod === 'week' ? (dashboardWeek === 'ALL' ? `Semanas de ${dashboardMonthLabel()}` : `Semana ${dashboardWeek} de ${dashboardMonthLabel()}`) : `Mes de ${dashboardMonthLabel()}`;
     }
 
     function dashboardPeriodRange() {
       const now = new Date();
-      const start = dashboardPeriod === 'month'
-        ? dashboardMonthDate()
-        : dashboardPeriod === 'week'
-          ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() || 7) - 1))
-          : now;
-      const end = dashboardPeriod === 'month' ? new Date(start.getFullYear(), start.getMonth() + 1, 0)
-        : dashboardPeriod === 'week' ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6) : now;
+      let rangeStart;
+      let rangeEnd;
+      if (dashboardPeriod === 'month') {
+        rangeStart = dashboardMonthDate();
+        rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 1, 0);
+      } else if (dashboardPeriod === 'week') {
+        const bounds = dashboardSelectedWeekBounds();
+        rangeStart = bounds.start;
+        rangeEnd = new Date(bounds.end);
+        rangeEnd.setDate(rangeEnd.getDate() - 1);
+      } else {
+        rangeStart = now;
+        rangeEnd = now;
+      }
       const fmt = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' });
-      return `${fmt(start)} – ${fmt(end)}`;
+      return `${fmt(rangeStart)} – ${fmt(rangeEnd)}`;
     }
 
     function renderDashboardReference() {
@@ -493,7 +544,7 @@
       const maxBar = Math.max(...Object.values(bars), 1);
 
       return `<div class="dashboard-reference">
-        ${heading('Panel administrativo · En vivo', 'Dashboard', 'Resumen y análisis del restaurante.', `<div class="dashboard-actions"><div class="dashboard-period-toggle" role="group" aria-label="Periodo del dashboard">${[['day','Día'],['week','Semana'],['month','Mes']].map(([value, label]) => `<button class="dashboard-period-button ${dashboardPeriod === value ? 'active' : ''}" onclick="setDashboardPeriod('${value}')">${label}</button>`).join('')}</div><label class="dashboard-month-picker"><span>Mes analizado</span><select onchange="setDashboardMonth(this.value)">${dashboardMonthOptions().map(value => `<option value="${value}" ${value === dashboardMonth ? 'selected' : ''}>${dashboardMonthLabel(value)}</option>`).join('')}</select></label><div class="dashboard-range"><i class="bi bi-calendar3"></i> ${dashboardPeriodRange()}</div><button class="button dashboard-refresh" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button></div>`)}
+        ${heading('Panel administrativo · En vivo', 'Dashboard', 'Resumen y análisis del restaurante.', `<div class="dashboard-actions"><div class="dashboard-period-toggle" role="group" aria-label="Periodo del dashboard">${[['day','Día'],['week','Semana'],['month','Mes']].map(([value, label]) => `<button class="dashboard-period-button ${dashboardPeriod === value ? 'active' : ''}" onclick="setDashboardPeriod('${value}')">${label}</button>`).join('')}</div><label class="dashboard-month-picker"><span>Mes analizado</span><select onchange="setDashboardMonth(this.value)">${dashboardMonthOptions().map(value => `<option value="${value}" ${value === dashboardMonth ? 'selected' : ''}>${dashboardMonthLabel(value)}</option>`).join('')}</select></label>${dashboardPeriod === 'week' ? `<label class="dashboard-month-picker"><span>Semana del mes</span><select onchange="setDashboardWeek(this.value)">${dashboardWeekOptions().map(option => `<option value="${option.value}" ${option.value === dashboardWeek ? 'selected' : ''}>${option.label}</option>`).join('')}</select></label>` : ''}<div class="dashboard-range"><i class="bi bi-calendar3"></i> ${dashboardPeriodRange()}</div><button class="button dashboard-refresh" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button></div>`)}
         <div class="dashboard-meta"><span><i class="bi bi-calendar3"></i> Periodo: <strong>${dashboardPeriodName()}</strong></span><span>Datos consultados: <strong>${new Date().toLocaleString('es-PE')}</strong></span></div>
         <section class="dashboard-kpis dashboard-reference-kpis" aria-label="Indicadores del periodo">
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-graph-up-arrow"></i></div><div><div class="reference-kpi-label">Ventas del periodo</div><div class="reference-kpi-value">${money(total)}</div><div class="reference-kpi-note ${changeClass}">${changeText}</div></div></article>

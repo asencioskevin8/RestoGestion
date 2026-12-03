@@ -40,15 +40,23 @@ public class ConfiguracionRestaurante {
 
     public ConfiguracionRestaurante() {}
 
+    @PrePersist
+    @PreUpdate
+    public void normalizarTexto() {
+        this.nombreNegocio = TextoNormalizador.corregir(this.nombreNegocio);
+        this.descripcion = TextoNormalizador.corregir(this.descripcion);
+        this.direccion = TextoNormalizador.corregir(this.direccion);
+    }
+
     public Long getIdConfiguracion() { return idConfiguracion; }
     public String getNombreNegocio() { return TextoNormalizador.corregir(nombreNegocio); }
-    public void setNombreNegocio(String nombreNegocio) { this.nombreNegocio = nombreNegocio; }
+    public void setNombreNegocio(String nombreNegocio) { this.nombreNegocio = TextoNormalizador.corregir(nombreNegocio); }
     public String getRuc() { return ruc; }
     public void setRuc(String ruc) { this.ruc = ruc; }
     public String getDescripcion() { return TextoNormalizador.corregir(descripcion); }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = TextoNormalizador.corregir(descripcion); }
     public String getDireccion() { return TextoNormalizador.corregir(direccion); }
-    public void setDireccion(String direccion) { this.direccion = direccion; }
+    public void setDireccion(String direccion) { this.direccion = TextoNormalizador.corregir(direccion); }
     public String getTelefonoRedes() { return telefonoRedes; }
     public void setTelefonoRedes(String telefonoRedes) { this.telefonoRedes = telefonoRedes; }
     public String getColorPrincipal() { return colorPrincipal; }

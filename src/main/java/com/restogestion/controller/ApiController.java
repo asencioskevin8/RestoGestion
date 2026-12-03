@@ -218,7 +218,7 @@ public class ApiController {
 
     private ConfiguracionRestaurante crearConfiguracionPorDefecto() {
         ConfiguracionRestaurante configuracion = new ConfiguracionRestaurante();
-        configuracion.setNombreNegocio("Mar y Limón Cevichería");
+        configuracion.setNombreNegocio("Mar y Limon Cevicheria");
         configuracion.setRuc("20601234567");
         configuracion.setDireccion("Av. La Marina 1234, San Miguel, Lima");
         configuracion.setTelefonoRedes("912268166");
