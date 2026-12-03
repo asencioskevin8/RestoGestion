@@ -39,6 +39,11 @@
           </button>
         </div>
 
+        <div class="input-group mb-3">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input class="form-control" id="buscar-productos" type="search" placeholder="Buscar plato por nombre..." autocomplete="off">
+        </div>
+
         <div id="items-comanda">
           <div class="item-comanda">
             <div class="item-number">1</div>
@@ -107,16 +112,19 @@
   const total = document.getElementById('order-total');
   const contador = document.getElementById('item-count');
   let itemNumero = 1;
+  const buscador = document.getElementById('buscar-productos');
 
   function opcionesCategoria(fila) {
     const categoria = fila.querySelector('.category-select').value;
+    const busqueda = (buscador?.value || '').trim().toLowerCase();
     const productos = fila.querySelectorAll('.product-select option[data-category]');
     const seleccionado = fila.querySelector('.product-select').value;
     productos.forEach(opcion => {
       const disponible = opcion.dataset.available === 'true'
         && Number(opcion.dataset.stock || 0) > 0;
       const fueraDeCategoria = Boolean(categoria) && opcion.dataset.category !== categoria;
-      opcion.hidden = !disponible || fueraDeCategoria;
+      const fueraDeBusqueda = busqueda && !opcion.textContent.toLowerCase().includes(busqueda);
+      opcion.hidden = !disponible || fueraDeCategoria || fueraDeBusqueda;
     });
     if (seleccionado) {
       const opcion = fila.querySelector(`.product-select option[value="${seleccionado}"]`);
@@ -159,6 +167,7 @@
 
   enlazarFila(contenedor.querySelector('.item-comanda'));
   actualizarControles();
+  buscador?.addEventListener('input', actualizarControles);
 
   botonAgregar.addEventListener('click', () => {
     const fila = contenedor.querySelector('.item-comanda').cloneNode(true);

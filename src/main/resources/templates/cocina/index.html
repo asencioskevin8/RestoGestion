@@ -52,12 +52,19 @@
     <section class="section">
       <div class="section-head">
         <h2>Comandas en curso</h2>
-        <span class="section-note"><span class="online-dot" style="display:inline-block;margin-right:4px;"></span> Comandas actualizadas</span>
+        <div class="d-flex gap-2 align-items-center">
+          <label class="visually-hidden" for="filtro-cocina">Filtrar comandas</label>
+          <select class="form-select form-select-sm" id="filtro-cocina" style="width:auto">
+            <option value="TODOS">Todos</option><option value="PENDIENTE">Pendientes</option><option value="EN_PREPARACION">En preparación</option>
+          </select>
+          <span class="section-note"><span class="online-dot" style="display:inline-block;margin-right:4px;"></span> En vivo</span>
+        </div>
       </div>
 
       <!-- GRID DE TICKETS DE COCINA -->
       <div class="table-grid">
         <article class="table-card mesa-card" th:each="pedido : ${comandas}"
+                 th:attr="data-estado=${pedido.estadoPedido},data-fecha=${pedido.fechaHora}"
                  th:classappend="${pedido.estadoPedido == 'PENDIENTE'} ? 'estado-ocupada' : 'estado-reservada'">
           
           <div class="table-card-top">
@@ -71,7 +78,7 @@
           </div>
 
           <div class="mesa-datos mt-2">
-            <span><i class="bi bi-clock me-1"></i> Hora: <strong th:text="${#temporals.format(pedido.fechaHora, 'HH:mm:ss')}">12:30</strong></span>
+            <span><i class="bi bi-clock me-1"></i> Hora: <strong th:text="${#temporals.format(pedido.fechaHora, 'HH:mm:ss')}">12:30</strong> · <strong class="tiempo-espera">calculando...</strong></span>
             <span><i class="bi bi-person me-1"></i> <span th:text="${pedido.usuarioMesero != null ? pedido.usuarioMesero.nombreCompleto + ' (' + pedido.usuarioMesero.rol.nombre + ')' : 'No asignado'}">Usuario</span></span>
           </div>
 
@@ -124,4 +131,25 @@
     </section>
   </main>
 </body>
+<script>
+  const filtro = document.getElementById('filtro-cocina');
+  const tarjetas = [...document.querySelectorAll('.mesa-card[data-estado]')];
+  function actualizarCocina() {
+    const estado = filtro?.value || 'TODOS';
+    tarjetas.forEach(card => { card.hidden = estado !== 'TODOS' && card.dataset.estado !== estado; });
+  }
+  function actualizarTiempos() {
+    const ahora = Date.now();
+    tarjetas.forEach(card => {
+      const salida = card.querySelector('.tiempo-espera');
+      const fecha = Date.parse(card.dataset.fecha || '');
+      if (!salida || Number.isNaN(fecha)) return;
+      const minutos = Math.max(0, Math.floor((ahora - fecha) / 60000));
+      salida.textContent = minutos === 0 ? 'recién recibido' : `${minutos} min en espera`;
+      salida.classList.toggle('text-danger', minutos >= 20);
+    });
+  }
+  filtro?.addEventListener('change', actualizarCocina);
+  actualizarCocina(); actualizarTiempos(); setInterval(actualizarTiempos, 30000);
+</script>
 </html>

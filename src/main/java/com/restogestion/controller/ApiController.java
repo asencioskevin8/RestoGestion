@@ -424,6 +424,7 @@ public class ApiController {
             }
 
             Map<String, Object> fila = new HashMap<>();
+            fila.put("idComprobante", comprobante.getIdComprobante());
             fila.put("fecha", comprobante.getFechaEmision());
             fila.put("comprobante", comprobante.getSerie() + "-" + String.format("%06d", comprobante.getNumero()));
             fila.put("pedido", comprobante.getPedido() == null ? null : comprobante.getPedido().getIdPedido());

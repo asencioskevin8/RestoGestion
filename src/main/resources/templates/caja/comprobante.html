@@ -5,95 +5,82 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comprobante | RestoGestión</title>
   <style>
-    body { margin: 0; background: #eef1ef; color: #17231d; font-family: Arial, sans-serif; }
-    .receipt { max-width: 820px; margin: 28px auto; padding: 30px 34px; background: #fff; border: 1px solid #d5ddd8; border-radius: 10px; box-shadow: 0 5px 18px rgba(25,45,35,.08); }
-    .business { text-align: center; border-bottom: 1px solid #26352d; padding-bottom: 18px; }
-    .business h1 { margin: 0; font-size: 29px; letter-spacing: .4px; }
-    .business p { margin: 5px 0; color: #4e5c54; }
-    .document-title { margin: 20px 0; text-align: center; }
-    .document-title h2 { margin: 0 0 8px; font-size: 23px; letter-spacing: .8px; }
-    .document-title strong { display: inline-block; padding: 8px 18px; border: 1px solid #26352d; border-radius: 5px; font-size: 18px; letter-spacing: 1px; }
-    .rule { border-top: 1px solid #26352d; margin: 18px 0; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
-    .info-grid p, .client p { margin: 5px 0; }
-    .client { padding: 14px 0; }
-    .client h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: .7px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { padding: 9px 6px; border-bottom: 1px solid #dce4df; text-align: left; }
-    th { border-top: 1px solid #26352d; border-bottom: 1px solid #26352d; font-size: 13px; }
-    th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: center; }
-    th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { text-align: right; }
-    .totals { margin: 18px 0 0 auto; max-width: 360px; }
-    .totals p { display: flex; justify-content: space-between; margin: 7px 0; }
-    .grand-total { border-top: 1px solid #26352d; padding-top: 9px; font-size: 19px; font-weight: 700; }
-    .payment { margin-top: 16px; }
-    .payment p { margin: 5px 0; }
-    .qr-area { margin: 26px auto 12px; text-align: center; color: #5d6a62; font-size: 12px; }
-    .qr { width: 92px; height: 92px; margin: 0 auto 8px; border: 7px solid #17231d; background: repeating-linear-gradient(45deg, #fff 0 5px, #17231d 5px 8px); }
-    .amount-note { margin-top: 18px; text-align: center; color: #7b8780; font-size: 11px; }
-    .actions { display: flex; justify-content: space-between; gap: 14px; margin-top: 26px; }
-    .actions a, .actions button { border: 0; border-radius: 7px; padding: 12px 18px; font-size: 15px; text-decoration: none; cursor: pointer; }
-    .back { background: #e5ebe7; color: #17231d; }
-    .print { background: #2f694c; color: #fff; }
-    @media (max-width: 620px) { .receipt { margin: 0; padding: 22px 16px; border-radius: 0; } .info-grid { grid-template-columns: 1fr; } table { font-size: 13px; } th:nth-child(3), td:nth-child(3) { display: none; } }
-    @media print { body { background: #fff; } .receipt { margin: 0; border: 0; box-shadow: none; max-width: none; } .actions { display: none; } .amount-note { color: #777; } }
+    :root { --ink:#193c3a; --accent:#e87955; --soft:#f5f1e9; --line:#d8e2df; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#1c2827; color:#1d2928; font-family:Georgia, 'Times New Roman', serif; }
+    .receipt { max-width:960px; margin:28px auto; padding:32px; background:#fffdf9; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+    .top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; border-bottom:2px solid var(--ink); padding-bottom:18px; }
+    .brand { display:flex; gap:14px; align-items:center; min-width:0; }
+    .brand img { width:70px; height:70px; object-fit:contain; border-radius:12px; }
+    .brand h1 { margin:0; color:var(--ink); font-size:30px; line-height:1; letter-spacing:-.4px; }
+    .brand p { margin:7px 0 0; color:#65736e; font-size:13px; }
+    .managed { text-align:right; color:#65736e; font-size:12px; line-height:1.35; }
+    .managed strong { display:block; color:var(--ink); font-family:Arial,sans-serif; font-size:16px; }
+    .document { display:flex; justify-content:space-between; gap:20px; align-items:center; margin:22px 0; }
+    .document h2 { margin:0; color:var(--ink); font-family:Arial,sans-serif; font-size:25px; letter-spacing:.7px; }
+    .number { min-width:230px; padding:10px 16px; border:1px solid var(--ink); border-radius:6px; text-align:center; color:var(--ink); font-family:Arial,sans-serif; font-weight:700; font-size:19px; letter-spacing:1px; }
+    .section { border:1px solid var(--line); border-radius:9px; overflow:hidden; margin-top:14px; }
+    .section-title { margin:0; padding:8px 12px; background:var(--soft); color:var(--ink); font-family:Arial,sans-serif; font-size:14px; letter-spacing:.5px; }
+    .data-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 24px; padding:13px; font-family:Arial,sans-serif; font-size:13px; }
+    .data-grid p { margin:0; }
+    .client-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    table { width:100%; border-collapse:collapse; font-family:Arial,sans-serif; font-size:13px; }
+    th,td { padding:10px 9px; border-bottom:1px solid var(--line); text-align:left; }
+    th { background:var(--ink); color:#fff; font-size:12px; letter-spacing:.3px; }
+    td:nth-child(1),td:nth-child(2) { text-align:center; }
+    th:nth-child(4),th:nth-child(5),td:nth-child(4),td:nth-child(5) { text-align:right; }
+    tr:last-child td { border-bottom:0; }
+    .bottom { display:grid; grid-template-columns:1fr 320px; gap:22px; margin-top:18px; align-items:start; }
+    .payment { font-family:Arial,sans-serif; font-size:13px; line-height:1.55; }
+    .payment p { margin:4px 0; }
+    .totals { font-family:Arial,sans-serif; font-size:13px; }
+    .totals p { display:flex; justify-content:space-between; margin:7px 0; }
+    .grand-total { margin:12px -10px 0!important; padding:12px 10px; background:var(--ink); color:#fff; font-size:17px; font-weight:700; border-radius:5px; }
+    .qr-area { display:flex; align-items:center; gap:14px; margin-top:22px; padding-top:16px; border-top:1px solid var(--line); font-family:Arial,sans-serif; color:#65736e; font-size:11px; }
+    #receiptQr { width:128px; min-width:128px; height:128px; padding:6px; background:#fff; border:1px solid var(--line); }
+    #receiptQr img, #receiptQr canvas { display:block; width:116px!important; height:116px!important; }
+    .actions { display:flex; justify-content:space-between; gap:12px; margin-top:24px; font-family:Arial,sans-serif; }
+    .actions a,.actions button { border:0; border-radius:6px; padding:11px 16px; font-size:14px; text-decoration:none; cursor:pointer; }
+    .back { background:#e7eeeb; color:var(--ink); }
+    .print { background:var(--accent); color:#fff; }
+    @media (max-width:700px) { .receipt{margin:0;padding:18px;border-radius:0}.top,.document{flex-direction:column}.managed{text-align:left}.number{width:100%;min-width:0}.data-grid,.client-grid,.bottom{grid-template-columns:1fr}.qr-area{align-items:flex-start}table{font-size:11px}th,td{padding:8px 4px}th:nth-child(2),td:nth-child(2){display:none} }
+    @media print { body{background:#fff}.receipt{margin:0;max-width:none;box-shadow:none;padding:0}.actions{display:none} }
   </style>
 </head>
 <body>
 <main class="receipt">
-  <header class="business">
-    <h1>RestoGestión</h1>
-    <p>RAZÓN SOCIAL DEL RESTAURANTE S.A.C.</p>
-    <p>RUC: 20XXXXXXXXX</p>
-    <p>Av. Ejemplo 123 - Lima, Lima, Perú</p>
+  <header class="top">
+    <div class="brand">
+      <img th:if="${configuracion != null and !#strings.isEmpty(configuracion.logoUrl)}" th:src="${configuracion.logoUrl}" alt="Logo del restaurante">
+      <div>
+        <h1 th:text="${configuracion != null ? configuracion.nombreNegocio : 'Mar y Limón Cevichería'}">Mar y Limón Cevichería</h1>
+        <p th:text="${configuracion != null and !#strings.isEmpty(configuracion.descripcion) ? configuracion.descripcion : 'Sabores marinos preparados al momento'}">Sabores marinos preparados al momento</p>
+      </div>
+    </div>
+    <div class="managed">Gestionado por<strong>RestoGestión</strong><span th:if="${configuracion != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="${configuracion.telefonoRedes}">Contacto</span></div>
   </header>
-
-  <section class="document-title">
-    <h2 th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}">BOLETA DE VENTA ELECTRÓNICA</h2>
-    <strong th:text="${comprobante.serie + ' - ' + #numbers.formatInteger(comprobante.numero, 8)}">B001 - 00001234</strong>
-  </section>
-
-  <section class="info-grid">
-    <p><strong>Fecha de emisión:</strong> <span th:text="${#temporals.format(comprobante.fechaEmision, 'dd/MM/yyyy')}">22/11/2026</span></p>
-    <p><strong>Hora:</strong> <span th:text="${#temporals.format(comprobante.fechaEmision, 'HH:mm')}">14:30</span></p>
-    <p><strong>Forma de pago:</strong> <span th:text="${comprobante.metodoPago.nombreMetodo}">EFECTIVO</span></p>
+  <section class="document"><h2 th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'FACTURA' : 'BOLETA DE VENTA'}">BOLETA DE VENTA</h2><div class="number" th:text="${comprobante.serie + ' - ' + #numbers.formatInteger(comprobante.numero, 8)}">B001 - 00001234</div></section>
+  <section class="section"><h3 class="section-title">Datos del restaurante</h3><div class="data-grid">
+    <p><strong>Nombre:</strong> <span th:text="${configuracion != null ? configuracion.nombreNegocio : 'Mar y Limón Cevichería'}">Mar y Limón Cevichería</span></p>
+    <p><strong>Fecha:</strong> <span th:text="${#temporals.format(comprobante.fechaEmision, 'dd/MM/yyyy HH:mm')}">22/11/2026 14:30</span></p>
+    <p th:if="${configuracion != null and !#strings.isEmpty(configuracion.direccion)}"><strong>Dirección:</strong> <span th:text="${configuracion.direccion}">Dirección</span></p>
     <p><strong>Moneda:</strong> Soles (PEN)</p>
-    <p><strong>Mesa:</strong> <span th:text="${comprobante.pedido.mesa != null ? comprobante.pedido.mesa.numeroMesa : 'Cliente'}">M01</span></p>
-  </section>
-
-  <div class="rule"></div>
-  <section class="client">
-    <h3>DATOS DEL CLIENTE</h3>
-    <p><strong th:text="${comprobante.tipoDocumentoCliente != null ? comprobante.tipoDocumentoCliente : 'Cliente'}">Cliente</strong><span th:if="${!#strings.isEmpty(comprobante.numeroDocumentoCliente)}" th:text="${' : ' + comprobante.numeroDocumentoCliente}"> : 00000000</span></p>
-    <p><strong th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'Razón social' : 'Cliente'}">Cliente</strong><span th:text="${' : ' + (comprobante.nombreCliente ?: 'Público en general')}"> : Público en general</span></p>
-    <p th:if="${!#strings.isEmpty(comprobante.direccionCliente)}"><strong>Dirección :</strong> <span th:text="${comprobante.direccionCliente}">-</span></p>
-  </section>
-
-  <table>
-    <thead><tr><th>CANT.</th><th>UND.</th><th>DESCRIPCIÓN</th><th>P. UNIT.</th><th>TOTAL</th></tr></thead>
-    <tbody>
-      <tr th:each="detalle : ${comprobante.pedido.detalles}">
-        <td th:text="${detalle.cantidad}">1.00</td>
-        <td>NIU</td>
-        <td th:text="${detalle.producto.nombreProducto}">Producto</td>
-        <td th:text="${'S/ ' + detalle.precioUnitario}">S/ 0.00</td>
-        <td th:text="${'S/ ' + detalle.subtotal}">S/ 0.00</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <p class="amount-note">SON: Importe expresado en soles</p>
-  <section class="totals">
-    <p><span>OP. GRAVADAS</span><span th:text="${'S/ ' + comprobante.subtotal}">S/ 0.00</span></p>
-    <p><span>I.G.V.</span><span th:text="${'S/ ' + comprobante.igv}">S/ 0.00</span></p>
-    <p><span>RECARGO AL CONSUMO</span><span>S/ 0.00</span></p>
-    <p class="grand-total"><span>IMPORTE TOTAL</span><span th:text="${'S/ ' + comprobante.importeTotal}">S/ 0.00</span></p>
-    <p><span>Recibido</span><span th:text="${'S/ ' + comprobante.montoRecibido}">S/ 0.00</span></p>
-    <p><span>Vuelto</span><span th:text="${'S/ ' + comprobante.vueltoEntregado}">S/ 0.00</span></p>
-  </section>
-
-  <section class="qr-area"><div class="qr" aria-label="Código QR"></div><div>Representación impresa del comprobante electrónico</div><div>Consulte su comprobante en www.sunat.gob.pe</div></section>
+  </div></section>
+  <section class="section"><h3 class="section-title">Datos del cliente</h3><div class="data-grid client-grid">
+    <p><strong th:text="${comprobante.tipoDocumentoCliente != null ? comprobante.tipoDocumentoCliente : 'Cliente'}">Cliente</strong><br><span th:text="${!#strings.isEmpty(comprobante.numeroDocumentoCliente) ? comprobante.numeroDocumentoCliente : 'Público en general'}">Público en general</span></p>
+    <p><strong th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'Razón social' : 'Nombre'}">Nombre</strong><br><span th:text="${comprobante.nombreCliente ?: 'Público en general'}">Público en general</span></p>
+    <p th:if="${!#strings.isEmpty(comprobante.direccionCliente)}"><strong>Dirección</strong><br><span th:text="${comprobante.direccionCliente}">-</span></p>
+  </div></section>
+  <section class="section"><h3 class="section-title">Detalle del consumo</h3><table>
+    <thead><tr><th>ÍTEM</th><th>CANT.</th><th>DESCRIPCIÓN</th><th>P. UNITARIO</th><th>IMPORTE</th></tr></thead>
+    <tbody><tr th:each="detalle, iter : ${comprobante.pedido.detalles}"><td th:text="${iter.count}">1</td><td th:text="${detalle.cantidad}">1</td><td th:text="${detalle.producto.nombreProducto}">Producto</td><td th:text="${'S/ ' + detalle.precioUnitario}">S/ 0.00</td><td th:text="${'S/ ' + detalle.subtotal}">S/ 0.00</td></tr></tbody>
+  </table></section>
+  <div class="bottom"><div class="payment"><p><strong>Forma de pago:</strong> <span th:text="${comprobante.metodoPago.nombreMetodo}">EFECTIVO</span></p><p><strong>Mesa:</strong> <span th:text="${comprobante.pedido.mesa != null ? comprobante.pedido.mesa.numeroMesa : 'Cliente'}">M01</span></p><p th:if="${comprobante.montoRecibido != null and comprobante.montoRecibido.signum() > 0}"><strong>Recibido:</strong> <span th:text="${'S/ ' + comprobante.montoRecibido}">S/ 0.00</span> · <strong>Vuelto:</strong> <span th:text="${'S/ ' + comprobante.vueltoEntregado}">S/ 0.00</span></p></div>
+    <div class="totals"><p><span>Subtotal</span><span th:text="${'S/ ' + comprobante.subtotal}">S/ 0.00</span></p><p><span>IGV</span><span th:text="${'S/ ' + comprobante.igv}">S/ 0.00</span></p><p class="grand-total"><span>Importe total</span><span th:text="${'S/ ' + comprobante.importeTotal}">S/ 0.00</span></p></div></div>
+  <section class="qr-area"><div id="receiptQr" th:attr="data-url=@{/caja/comprobante/{id}(id=${comprobante.idComprobante})}" aria-label="Código QR del comprobante"></div><div><strong>Consulta del comprobante</strong><br>Escanea este código para abrir esta vista desde otro dispositivo.<br>Este QR identifica el comprobante dentro de RestoGestión.</div></section>
   <div class="actions"><a class="back" th:href="@{/caja}">Volver a caja</a><button class="print" type="button" onclick="window.print()">Imprimir comprobante</button></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>const qrContainer=document.getElementById('receiptQr');if(qrContainer&&window.QRCode){new QRCode(qrContainer,{text:new URL(qrContainer.dataset.url,window.location.origin).href,width:116,height:116,colorDark:'#193c3a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}</script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import com.restogestion.entity.SesionCaja;
 import com.restogestion.repository.MesaRepository;
 import com.restogestion.repository.PedidoRepository;
 import com.restogestion.repository.ComprobantePagoRepository;
+import com.restogestion.repository.ConfiguracionRestauranteRepository;
 import com.restogestion.service.CajaService;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
@@ -26,14 +27,17 @@ public class CajaController {
     private final MesaRepository mesaRepository;
     private final PedidoRepository pedidoRepository;
     private final ComprobantePagoRepository comprobantePagoRepository;
+    private final ConfiguracionRestauranteRepository configuracionRepository;
 
     public CajaController(CajaService cajaService, MesaRepository mesaRepository,
                           PedidoRepository pedidoRepository,
-                          ComprobantePagoRepository comprobantePagoRepository) {
+                          ComprobantePagoRepository comprobantePagoRepository,
+                          ConfiguracionRestauranteRepository configuracionRepository) {
         this.cajaService = cajaService;
         this.mesaRepository = mesaRepository;
         this.pedidoRepository = pedidoRepository;
         this.comprobantePagoRepository = comprobantePagoRepository;
+        this.configuracionRepository = configuracionRepository;
     }
 
     @GetMapping
@@ -86,6 +90,7 @@ public class CajaController {
     public String comprobante(@PathVariable Long id, Model model, RedirectAttributes flash) {
         return comprobantePagoRepository.findComprobanteParaImpresion(id).map(comprobante -> {
             model.addAttribute("comprobante", comprobante);
+            model.addAttribute("configuracion", configuracionRepository.findFirstByOrderByIdConfiguracionAsc().orElse(null));
             return "caja/comprobante";
         }).orElseGet(() -> {
             flash.addFlashAttribute("error", "Comprobante no encontrado");

@@ -363,7 +363,7 @@
             <div class="panel-head"><div><div class="panel-title">${restaurantName}</div><div class="section-note">Vista publicada para comensales</div></div><span class="badge green">Activa</span></div>
             <div class="panel-body">
               <div class="public-menu-preview"><div class="public-menu-brand"><span class="brand-mark"><i class="bi bi-shop"></i></span><div><strong>${escapeHtml(restaurantName)}</strong><small>${escapeHtml(restaurantConfig.descripcion || 'Carta digital del restaurante')}</small></div></div><div class="public-menu-categories">${categories.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join('')}</div><div class="section-note">${activeProducts.length} platos disponibles actualmente. Los platos sin stock no se muestran al cliente.</div></div>
-              <form class="config-form" onsubmit="saveRestaurantConfig(event)"><div class="grid-2"><label class="modal-field">Nombre visible en la carta<input class="input" id="restaurantConfigName" maxlength="120" required value="${escapeHtml(restaurantName)}"></label><label class="modal-field">Logo (URL opcional)<input class="input" id="restaurantConfigLogo" maxlength="500" value="${escapeHtml(restaurantConfig.logoUrl || '')}" placeholder="https://..."></label><label class="modal-field">Descripción<input class="input" id="restaurantConfigDescription" maxlength="255" value="${escapeHtml(restaurantConfig.descripcion || '')}"></label><label class="modal-field">Dirección<input class="input" id="restaurantConfigAddress" maxlength="180" value="${escapeHtml(restaurantConfig.direccion || '')}"></label><label class="modal-field">Teléfono o redes<input class="input" id="restaurantConfigContact" maxlength="180" value="${escapeHtml(restaurantConfig.telefonoRedes || '')}"></label><label class="modal-field">Color principal<input class="input" id="restaurantConfigPrimary" type="color" value="${escapeHtml(restaurantConfig.colorPrincipal || '#1f7660')}"></label><label class="modal-field">Color secundario<input class="input" id="restaurantConfigSecondary" type="color" value="${escapeHtml(restaurantConfig.colorSecundario || '#e9785e')}"></label></div><div class="toolbar" style="margin-top:12px"><button class="button primary" type="submit">Guardar identidad</button></div></form>
+              <form class="config-form" onsubmit="saveRestaurantConfig(event)"><div class="grid-2"><label class="modal-field">Nombre visible en la carta<input class="input" id="restaurantConfigName" maxlength="120" required value="${escapeHtml(restaurantName)}"></label><label class="modal-field">Logo (URL opcional)<input class="input" id="restaurantConfigLogo" maxlength="500" value="${escapeHtml(restaurantConfig.logoUrl || '')}" placeholder="https://..."></label><label class="modal-field">Descripción<input class="input" id="restaurantConfigDescription" maxlength="255" value="${escapeHtml(restaurantConfig.descripcion || '')}"></label><label class="modal-field">Dirección<input class="input" id="restaurantConfigAddress" maxlength="180" value="${escapeHtml(restaurantConfig.direccion || '')}"></label><label class="modal-field">Teléfono o redes<input class="input" id="restaurantConfigContact" maxlength="180" value="${escapeHtml(restaurantConfig.telefonoRedes || '')}"></label><label class="modal-field">Color principal<input class="input" id="restaurantConfigPrimary" type="color" value="${escapeHtml(restaurantConfig.colorPrincipal || '#1f7660')}"></label><label class="modal-field">Color secundario<input class="input" id="restaurantConfigSecondary" type="color" value="${escapeHtml(restaurantConfig.colorSecundario || '#e9785e')}"></label></div><div class="toolbar" style="margin-top:12px"><button class="button primary" type="submit">Guardar identidad</button><button class="button" type="button" onclick="setView('inventario')">Gestionar productos en Inventario</button></div></form>
             </div>
           </article>
           <article class="panel">
@@ -750,14 +750,13 @@
     // ----------------------------------------------------------
     function renderInventory() {
       const activeProducts = products.filter(p => p.available !== false);
-      const archivedProducts = products.filter(p => p.available === false);
       const low = activeProducts.filter(p => p.stock < 5).length;
       return `${heading('Control de productos', 'Inventario y Carta', 'Consulta el stock y ajusta cantidades.', `<span class="badge ${low ? 'gold' : 'green'}">${low} con stock bajo</span>`)}
         <section class="panel">
           <div class="panel-head">
             <span class="panel-title">Catálogo de productos</span>
             <div style="display:flex;align-items:center;gap:12px;">
-              <span class="section-note">${activeProducts.length} activos · ${archivedProducts.length} archivados</span>
+              <span class="section-note">${activeProducts.length} productos en el catálogo</span>
               <a class="button primary" href="/menu/nuevo"><i class="bi bi-plus-circle"></i> Agregar producto</a>
             </div>
           </div>
@@ -801,7 +800,7 @@
             </table>
           </div>
         </section>
-        ${archivedProducts.length ? `<section class="panel" style="margin-top:18px"><div class="panel-head"><div><div class="panel-title">Productos archivados</div><div class="section-note">No aparecen en pedidos ni en la carta pública</div></div><span class="badge">${archivedProducts.length}</span></div><div class="panel-body"><div class="section-note">${archivedProducts.map(p => escapeHtml(p.name)).join(' · ')}</div></div></section>` : ''}`;
+        `;
     }
 
     // ----------------------------------------------------------
@@ -855,8 +854,8 @@
           <div class="panel-head"><div><div class="panel-title">Cobros emitidos</div><div class="section-note">Historial disponible para revisión administrativa</div></div><span class="badge green">${rows.length} registros</span></div>
           <div class="panel-body">
             <div class="toolbar report-toolbar"><span class="toolbar-label">Filtrar por método:</span>${methods.map(method => `<button class="chip ${reportMethod === method ? 'active' : ''}" onclick="setReportMethod('${method}')">${method === 'TODOS' ? 'Todos' : method}</button>`).join('')}</div>
-            <div class="table-scroll"><table class="inventory-table report-table"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Pedido</th><th>Método</th><th>Total</th></tr></thead><tbody>
-              ${rows.length ? rows.map(row => `<tr><td>${formatDate(row.fecha)}</td><td><strong>${escapeHtml(row.comprobante)}</strong></td><td>${row.pedido ?? '—'}</td><td><span class="badge ${row.metodo === 'EFECTIVO' ? 'green' : row.metodo === 'TARJETA' ? 'blue' : 'gold'}">${escapeHtml(row.metodo)}</span></td><td><strong>${money(row.total)}</strong></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay cobros registrados.</td></tr>'}
+            <div class="table-scroll"><table class="inventory-table report-table"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Pedido</th><th>Método</th><th>Total</th><th>Acción</th></tr></thead><tbody>
+              ${rows.length ? rows.map(row => `<tr><td>${formatDate(row.fecha)}</td><td><strong>${escapeHtml(row.comprobante)}</strong></td><td>${row.pedido ?? '—'}</td><td><span class="badge ${row.metodo === 'EFECTIVO' ? 'green' : row.metodo === 'TARJETA' ? 'blue' : 'gold'}">${escapeHtml(row.metodo)}</span></td><td><strong>${money(row.total)}</strong></td><td>${row.idComprobante ? `<a class="button table-action" href="/caja/comprobante/${row.idComprobante}" target="_blank" rel="noopener">Ver comprobante</a>` : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay cobros registrados.</td></tr>'}
             </tbody></table></div>
           </div>
         </section>

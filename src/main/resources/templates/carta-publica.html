@@ -55,7 +55,7 @@
   <section id="carta" class="menu">
     <article class="section" th:each="categoria : ${categorias}"><h2 th:text="${categoria.nombreCategoria}">Ceviches</h2><div class="item" th:each="producto : ${productos}" th:if="${producto.categoria != null and producto.categoria.idCategoria == categoria.idCategoria}"><div><strong th:text="${producto.nombreProducto}">Ceviche clásico</strong><small th:if="${producto.descripcion != null}" th:text="${producto.descripcion}">Descripción</small></div><span class="price" th:text="${'S/ ' + producto.precioUnitario}">S/ 28.00</span></div></article>
   </section>
-  <footer class="footer"><span>Propuesta de carta · Precios referenciales</span><span th:if="${configuracion != null and configuracion.direccion != null and !#strings.isEmpty(configuracion.direccion)}" th:text="' · ' + configuracion.direccion"></span><span th:if="${configuracion != null and configuracion.telefonoRedes != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="' · ' + configuracion.telefonoRedes"></span></footer>
+  <footer class="footer"><span>Gracias por visitarnos</span><span th:if="${configuracion != null and configuracion.direccion != null and !#strings.isEmpty(configuracion.direccion)}" th:text="' · ' + configuracion.direccion"></span><span th:if="${configuracion != null and configuracion.telefonoRedes != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="' · ' + configuracion.telefonoRedes"></span></footer>
 </main>
 </body>
 </html>
