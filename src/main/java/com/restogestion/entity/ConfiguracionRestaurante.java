@@ -16,6 +16,9 @@ public class ConfiguracionRestaurante {
     @Column(name = "nombre_negocio", nullable = false, length = 120)
     private String nombreNegocio;
 
+    @Column(name = "ruc", length = 11)
+    private String ruc;
+
     @Column(name = "descripcion", length = 255)
     private String descripcion;
 
@@ -39,6 +42,8 @@ public class ConfiguracionRestaurante {
     public Long getIdConfiguracion() { return idConfiguracion; }
     public String getNombreNegocio() { return nombreNegocio; }
     public void setNombreNegocio(String nombreNegocio) { this.nombreNegocio = nombreNegocio; }
+    public String getRuc() { return ruc; }
+    public void setRuc(String ruc) { this.ruc = ruc; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public String getDireccion() { return direccion; }

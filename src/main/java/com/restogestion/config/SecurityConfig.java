@@ -52,8 +52,6 @@ public class SecurityConfig {
                 response.sendRedirect("/caja");
             } else if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_COCINERO"))) {
                 response.sendRedirect("/cocina");
-            } else if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_CLIENTE"))) {
-                response.sendRedirect("/cliente");
             } else {
                 response.sendRedirect("/mesas");
             }
@@ -80,8 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/mesas/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")
                         .requestMatchers(HttpMethod.PUT, "/api/mesas/**").hasRole("MESERO")
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos/**").hasAnyRole("MESERO", "CLIENTE")
-                        .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**").hasAnyRole("ADMINISTRADOR", "MESERO", "CLIENTE")
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/**").hasRole("MESERO")
+                        .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**").hasAnyRole("ADMINISTRADOR", "MESERO")
                         .requestMatchers("/api/productos/**", "/api/categorias/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/api/cocina/**").hasAnyRole("ADMINISTRADOR", "COCINERO")
                         .requestMatchers("/api/cocina/**").hasRole("COCINERO")
@@ -104,7 +102,6 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/carta", "/comprobantes/verificar/**", "/css/**", "/js/**", "/images/**", "/error").permitAll()
                         .requestMatchers("/menu/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/usuarios/**", "/reportes/**").hasRole("ADMINISTRADOR")
-                        .requestMatchers("/cliente/**").hasRole("CLIENTE")
                         .requestMatchers("/mesas/nueva", "/mesas/editar/**", "/mesas/guardar", "/mesas/eliminar/**").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/mesas/**").hasAnyRole("ADMINISTRADOR", "MESERO", "COCINERO")
                         .requestMatchers(HttpMethod.GET, "/pedidos").hasAnyRole("MESERO", "COCINERO")

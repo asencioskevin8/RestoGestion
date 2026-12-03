@@ -19,8 +19,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findByUsuarioMeseroUsernameAndEstadoPedidoAndFechaHoraBetweenOrderByFechaHoraDesc(String username, String estadoPedido, LocalDateTime inicio, LocalDateTime fin);
     List<Pedido> findByMesaIdMesaAndEstadoPedidoNot(Long idMesa, String estadoCancelado);
     Optional<Pedido> findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(Long idMesa, List<String> estados);
+    List<Pedido> findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(Long idMesa, List<String> estados);
 
     @Query("SELECT p FROM Pedido p WHERE p.estadoPedido IN :estados "
-            + "AND NOT EXISTS (SELECT c.idComprobante FROM ComprobantePago c WHERE c.pedido = p)")
+            + "AND NOT EXISTS (SELECT c.idComprobante FROM ComprobantePago c WHERE c.pedido = p OR p MEMBER OF c.pedidosIncluidos)")
     List<Pedido> findPendientesDeCobro(@Param("estados") List<String> estados);
 }

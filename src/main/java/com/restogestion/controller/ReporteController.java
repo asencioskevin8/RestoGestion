@@ -60,9 +60,10 @@ public class ReporteController {
     private List<Map<String, Object>> productosMasVendidos(List<ComprobantePago> comprobantes) {
         Map<String, BigDecimal> acumulado = new HashMap<>();
         for (ComprobantePago comprobante : comprobantes) {
-            if (comprobante.getPedido() == null) continue;
-            for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
-                acumulado.merge(detalle.getProducto().getNombreProducto(), detalle.getCantidad(), BigDecimal::add);
+            for (var pedido : comprobante.getPedidosParaConsulta()) {
+                for (DetallePedido detalle : pedido.getDetalles()) {
+                    acumulado.merge(detalle.getProducto().getNombreProducto(), detalle.getCantidad(), BigDecimal::add);
+                }
             }
         }
         return acumulado.entrySet().stream()
@@ -77,11 +78,12 @@ public class ReporteController {
     private List<Map<String, Object>> ventasPorCategoria(List<ComprobantePago> comprobantes) {
         Map<String, BigDecimal> acumulado = new HashMap<>();
         for (ComprobantePago comprobante : comprobantes) {
-            if (comprobante.getPedido() == null) continue;
-            for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
-                String categoria = detalle.getProducto().getCategoria() == null
-                        ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
-                acumulado.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+            for (var pedido : comprobante.getPedidosParaConsulta()) {
+                for (DetallePedido detalle : pedido.getDetalles()) {
+                    String categoria = detalle.getProducto().getCategoria() == null
+                            ? "Sin categoría" : detalle.getProducto().getCategoria().getNombreCategoria();
+                    acumulado.merge(categoria, detalle.getSubtotal(), BigDecimal::add);
+                }
             }
         }
         return acumulado.entrySet().stream()

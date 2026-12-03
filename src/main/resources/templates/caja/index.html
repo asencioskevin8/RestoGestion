@@ -35,10 +35,13 @@
       <div class="col-lg-6" th:each="mesa : ${mesas}">
         <div class="billing-card bg-white p-3 h-100">
           <h3 class="h6" th:text="${mesa.numeroMesa}">M01</h3>
-          <div th:with="pedido=${pedidosPorMesa[mesa.idMesa]}" class="mb-3">
-            <div class="small text-muted mb-1" th:if="${pedido != null}" th:text="${'Pedido #' + pedido.idPedido + ' · ' + pedido.estadoPedido}">Pedido #1 · LISTO</div>
-            <ul class="list-group list-group-flush small mb-2" th:if="${pedido != null}"><li class="list-group-item px-0 py-1 d-flex justify-content-between" th:each="detalle : ${pedido.detalles}"><span th:text="${detalle.cantidad + ' × ' + detalle.producto.nombreProducto}">1 × Producto</span><strong th:text="${'S/ ' + detalle.subtotal}">S/ 0.00</strong></li></ul>
-            <div class="d-flex justify-content-between fw-bold" th:if="${pedido != null}"><span>Total a cobrar</span><span th:text="${'S/ ' + pedido.totalCalculado}">S/ 0.00</span></div>
+          <div th:with="pedidos=${pedidosPorMesa[mesa.idMesa]}" class="mb-3">
+            <div class="small text-muted mb-1" th:if="${pedidos != null and !#lists.isEmpty(pedidos)}">Pedidos acumulados</div>
+            <div th:each="pedido : ${pedidos}" th:if="${pedidos != null}">
+              <div class="small text-muted" th:text="${'Pedido #' + pedido.idPedido + ' · ' + pedido.estadoPedido}">Pedido #1 · LISTO</div>
+              <ul class="list-group list-group-flush small mb-2"><li class="list-group-item px-0 py-1 d-flex justify-content-between" th:each="detalle : ${pedido.detalles}"><span th:text="${detalle.cantidad + ' × ' + detalle.producto.nombreProducto}">1 × Producto</span><strong th:text="${'S/ ' + detalle.subtotal}">S/ 0.00</strong></li></ul>
+            </div>
+            <div class="d-flex justify-content-between fw-bold" th:if="${pedidos != null and !#lists.isEmpty(pedidos)}"><span>Total acumulado</span><span th:text="${'S/ ' + totalesPorMesa[mesa.idMesa]}">S/ 0.00</span></div>
           </div>
 
           <form th:action="@{/caja/cobrar}" method="post" onsubmit="return prepararComprobante(this)">

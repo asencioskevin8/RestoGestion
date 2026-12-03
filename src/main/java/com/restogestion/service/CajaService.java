@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 
 @Service
@@ -95,10 +96,19 @@ public class CajaService {
         }
 
         List<String> estadosValidos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
-        Pedido pedido = pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
-                .orElseThrow(() -> new IllegalStateException("No existe pedido pendiente de cobro para la mesa " + numeroMesa));
+        List<Pedido> pedidos = pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosValidos);
+        if (pedidos == null) pedidos = new java.util.ArrayList<>();
+        if (pedidos.isEmpty()) {
+            pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosValidos)
+                    .ifPresent(pedidos::add);
+        }
+        if (pedidos == null || pedidos.isEmpty()) {
+            throw new IllegalStateException("No existe pedido pendiente de cobro para la mesa " + numeroMesa);
+        }
+        Pedido pedido = pedidos.get(pedidos.size() - 1);
 
-        if (comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isPresent()) {
+        if (comprobantePagoRepository.findByPedidoIdPedido(pedido.getIdPedido()).isPresent()
+                || pedidos.stream().anyMatch(p -> comprobantePagoRepository.existsByPedidosIncluidosIdPedido(p.getIdPedido()))) {
             throw new IllegalStateException("El pedido ya tiene un comprobante registrado");
         }
 
@@ -111,7 +121,9 @@ public class CajaService {
             throw new IllegalArgumentException("El método de pago no está disponible");
         }
 
-        BigDecimal total = pedido.getTotalCalculado();
+        BigDecimal total = pedidos.stream()
+                .map(Pedido::getTotalCalculado)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal subtotal = total.divide(BigDecimal.valueOf(1.18), 2, RoundingMode.HALF_UP);
         BigDecimal igv = total.subtract(subtotal);
 
@@ -147,6 +159,7 @@ public class CajaService {
 
         ComprobantePago comprobante = new ComprobantePago();
         comprobante.setPedido(pedido);
+        comprobante.setPedidosIncluidos(new LinkedHashSet<>(pedidos));
         comprobante.setSesionCaja(sesion);
         comprobante.setMetodoPago(metodo);
         comprobante.setTipoComprobante(tipo);
@@ -172,6 +185,9 @@ public class CajaService {
         mesa.setComensalesActuales(0);
         mesa.setFechaApertura(null);
         mesaRepository.save(mesa);
+
+        pedidos.forEach(p -> p.setEstadoPedido("ENTREGADO"));
+        pedidoRepository.saveAll(pedidos);
 
         return comprobante;
     }

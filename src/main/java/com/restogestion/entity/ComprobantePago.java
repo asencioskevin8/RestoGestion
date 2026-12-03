@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "comprobantes_pago")
@@ -20,6 +22,13 @@ public class ComprobantePago {
     @OneToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_pedido", nullable = false, unique = true)
     private Pedido pedido;
+
+    /** Todos los pedidos incluidos en la cuenta. El campo pedido conserva compatibilidad histórica. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "comprobante_pedidos",
+            joinColumns = @JoinColumn(name = "id_comprobante"),
+            inverseJoinColumns = @JoinColumn(name = "id_pedido"))
+    private Set<Pedido> pedidosIncluidos = new LinkedHashSet<>();
 
     @NotNull
     @ManyToOne(fetch = FetchType.EAGER)
@@ -92,6 +101,18 @@ public class ComprobantePago {
 
     public Pedido getPedido() { return pedido; }
     public void setPedido(Pedido pedido) { this.pedido = pedido; }
+
+    public Set<Pedido> getPedidosIncluidos() { return pedidosIncluidos; }
+    public void setPedidosIncluidos(Set<Pedido> pedidosIncluidos) {
+        this.pedidosIncluidos = pedidosIncluidos == null ? new LinkedHashSet<>() : pedidosIncluidos;
+    }
+
+    /** Devuelve la relación nueva o, para comprobantes antiguos, el pedido histórico único. */
+    @Transient
+    public Set<Pedido> getPedidosParaConsulta() {
+        if (pedidosIncluidos != null && !pedidosIncluidos.isEmpty()) return pedidosIncluidos;
+        return pedido == null ? Set.of() : Set.of(pedido);
+    }
 
     public SesionCaja getSesionCaja() { return sesionCaja; }
     public void setSesionCaja(SesionCaja sesionCaja) { this.sesionCaja = sesionCaja; }

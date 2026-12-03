@@ -7,7 +7,8 @@ Este documento organiza qué debe demostrarse y dónde se encuentra cada evidenc
 - Problema: pedidos, cocina, mesas, caja e inventario se registran de forma dispersa.
 - Objetivo: centralizar el flujo del restaurante y reducir errores de disponibilidad,
   cobro y seguimiento de comandas.
-- Usuarios: administrador, mesero, cocinero, cajero y cliente.
+- Usuarios: administrador, mesero, cocinero y cajero. Los comensales consultan
+  la carta pública mediante un enlace/QR, sin crear una cuenta.
 
 ## 2. Evidencia funcional
 

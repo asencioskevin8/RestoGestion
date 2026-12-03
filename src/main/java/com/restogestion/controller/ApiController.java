@@ -80,9 +80,11 @@ public class ApiController {
             resumen.put("comensalesActuales", mesa.getComensalesActuales());
             resumen.put("fechaApertura", mesa.getFechaApertura());
             resumen.put("totalPedido", pedidoRepository
-                    .findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosActivos)
+                    .findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos)
+                    .stream()
                     .map(Pedido::getTotalCalculado)
-                    .orElse(null));
+                    .filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
             return resumen;
         }).toList();
     }
@@ -127,6 +129,7 @@ public class ApiController {
         ConfiguracionRestaurante configuracion = configuracionRepository.findFirstByOrderByIdConfiguracionAsc()
                 .orElseGet(this::crearConfiguracionPorDefecto);
         configuracion.setNombreNegocio(nombre.trim());
+        configuracion.setRuc(body.get("ruc"));
         configuracion.setDescripcion(body.get("descripcion"));
         configuracion.setDireccion(body.get("direccion"));
         configuracion.setTelefonoRedes(body.get("telefonoRedes"));
@@ -207,6 +210,9 @@ public class ApiController {
     private ConfiguracionRestaurante crearConfiguracionPorDefecto() {
         ConfiguracionRestaurante configuracion = new ConfiguracionRestaurante();
         configuracion.setNombreNegocio("Mar y Limón Cevichería");
+        configuracion.setRuc("20601234567");
+        configuracion.setDireccion("Av. La Marina 1234, San Miguel, Lima");
+        configuracion.setTelefonoRedes("912268166");
         configuracion.setDescripcion("Sabores marinos preparados al momento");
         configuracion.setColorPrincipal("#1f7660");
         configuracion.setColorSecundario("#e9785e");
@@ -431,8 +437,8 @@ public class ApiController {
             fila.put("metodo", metodo);
             fila.put("total", importe);
             cobros.add(fila);
-            if (comprobante.getPedido() != null) {
-                for (DetallePedido detalle : comprobante.getPedido().getDetalles()) {
+            for (Pedido pedido : comprobante.getPedidosParaConsulta()) {
+                for (DetallePedido detalle : pedido.getDetalles()) {
                     String producto = detalle.getProducto().getNombreProducto();
                     unidadesPorProducto.merge(producto, detalle.getCantidad(), BigDecimal::add);
                     String categoria = detalle.getProducto().getCategoria() == null

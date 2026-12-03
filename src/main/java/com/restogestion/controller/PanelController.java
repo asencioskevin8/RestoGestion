@@ -18,9 +18,6 @@ public class PanelController {
         if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_COCINERO"))) {
             return "redirect:/cocina";
         }
-        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_CLIENTE"))) {
-            return "redirect:/cliente";
-        }
         return "redirect:/mesas";
     }
 }

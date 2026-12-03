@@ -32,7 +32,7 @@ Sistema web para la gestión integral de restaurantes.
 1. Abre MySQL Workbench o phpMyAdmin.
 2. Abre y ejecuta el archivo:
    `database/restogestion.sql`
-   *(Crea la base de datos `restogestion` con 10 tablas y seeders de prueba).*
+   *(Crea la base de datos `restogestion` con el esquema completo y datos demo).*
 
 
 ### Scripts de base de datos
@@ -46,7 +46,7 @@ una base con datos reales.
 
 ### Carta completa de la cevichería (base existente)
 
-El archivo `database/carta_completa_cevicheria.sql` añade 27 productos en
+El archivo `database/carta_completa_cevicheria.sql` añade 32 productos en
 8 categorías: Ceviches, Entradas, Arroces, Frituras, Especiales, Combinados,
 Adicionales y Bebidas. Incluye nombres, descripciones y precios de la carta
 acordada, sin imágenes ni cambios en las pantallas.
@@ -63,10 +63,11 @@ Si usas MySQL desde una computadora con el repositorio, también puedes ejecutar
 `SOURCE C:/MarcosWeb/RestoGestion/database/carta_completa_cevicheria.sql;`
 después de seleccionar la base. Esa ruta local no existe en la consola de Railway.
 
-El script puede repetirse: omite nombres ya registrados (incluye las equivalencias
-`Ceviche Clásico` y `Leche de Tigre`) y conserva sus precios, categorías y stock.
-Los nuevos productos comienzan con stock 0, stock mínimo 5 y disponibilidad
-desactivada. Carga las cantidades reales desde Inventario. Las presentaciones
+El script de carta está pensado para ejecutarse después de una instalación limpia.
+En una base existente, ejecútalo solo si antes verificaste que el catálogo no
+contiene esos nombres, para evitar duplicados. Los productos se cargan con stock
+20, stock mínimo 5 y disponibilidad activa para permitir la validación del flujo.
+Las presentaciones
 personal, familiar, dúo y trío tienen stock propio por producto; este archivo
 no configura descuentos compartidos entre combinados y platos individuales.
 
@@ -143,7 +144,7 @@ El token incluye el usuario, sus roles y una vigencia de una hora. El login web 
 ```
 RestoGestion/
 ├── database/
-│   └── restogestion.sql        # Script MySQL de 10 tablas + Seeders
+│   └── restogestion.sql        # Script MySQL de esquema + datos demo
 ├── src/main/java/com/restogestion/
 │   ├── controller/             # Controladores MVC y REST API
 │   ├── entity/                 # 10 Entidades JPA mapeadas

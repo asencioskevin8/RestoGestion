@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 @Repository
 public interface ComprobantePagoRepository extends JpaRepository<ComprobantePago, Long> {
     Optional<ComprobantePago> findByPedidoIdPedido(Long idPedido);
+    boolean existsByPedidosIncluidosIdPedido(Long idPedido);
     List<ComprobantePago> findBySesionCajaIdSesion(Long idSesion);
     List<ComprobantePago> findByFechaEmisionBetweenOrderByFechaEmisionDesc(LocalDateTime desde, LocalDateTime hasta);
 
@@ -20,6 +21,7 @@ public interface ComprobantePagoRepository extends JpaRepository<ComprobantePago
             + "LEFT JOIN FETCH p.mesa "
             + "LEFT JOIN FETCH p.detalles d "
             + "LEFT JOIN FETCH d.producto "
+            + "LEFT JOIN FETCH c.pedidosIncluidos "
             + "JOIN FETCH c.metodoPago "
             + "WHERE c.idComprobante = :id")
     Optional<ComprobantePago> findComprobanteParaImpresion(@Param("id") Long id);

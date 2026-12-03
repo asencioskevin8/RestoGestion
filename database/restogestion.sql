@@ -11,6 +11,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS promociones;
 DROP TABLE IF EXISTS promocion_productos;
 DROP TABLE IF EXISTS configuracion_restaurante;
+DROP TABLE IF EXISTS comprobante_pedidos;
 DROP TABLE IF EXISTS comprobantes_pago;
 DROP TABLE IF EXISTS sesiones_caja;
 DROP TABLE IF EXISTS metodos_pago;
@@ -39,6 +40,7 @@ CREATE TABLE roles (
 CREATE TABLE configuracion_restaurante (
     id_configuracion INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombre_negocio VARCHAR(120) NOT NULL,
+    ruc VARCHAR(11),
     descripcion VARCHAR(255),
     direccion VARCHAR(180),
     telefono_redes VARCHAR(180),
@@ -247,6 +249,18 @@ CREATE TABLE comprobantes_pago (
     INDEX idx_comprobantes_fecha (fecha_emision)
 ) ENGINE = InnoDB;
 
+-- Una cuenta puede reunir varios pedidos realizados en la misma mesa.
+CREATE TABLE comprobante_pedidos (
+    id_comprobante INT UNSIGNED NOT NULL,
+    id_pedido INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id_comprobante, id_pedido),
+    CONSTRAINT fk_comprobante_pedidos_comprobante
+        FOREIGN KEY (id_comprobante) REFERENCES comprobantes_pago (id_comprobante) ON DELETE CASCADE,
+    CONSTRAINT fk_comprobante_pedidos_pedido
+        FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido),
+    INDEX idx_comprobante_pedidos_pedido (id_pedido)
+) ENGINE = InnoDB;
+
 -- ==========================================================
 -- DATOS INICIALES 
 -- ==========================================================
@@ -256,14 +270,13 @@ INSERT INTO roles (nombre, descripcion) VALUES
     ('ADMINISTRADOR', 'Acceso completo y configuración del sistema'),
     ('CAJERO', 'Control de apertura, cobranza y arqueo de caja'),
     ('COCINERO', 'Monitor de preparación y despacho de pedidos'),
-    ('MESERO', 'Control de mesas y toma de comandas en salón'),
-    ('CLIENTE', 'Consulta del menú y pedidos por autoservicio');
+    ('MESERO', 'Control de mesas y toma de comandas en salón');
 
 -- Identidad inicial editable desde el panel de administración.
 INSERT INTO configuracion_restaurante
-    (nombre_negocio, descripcion, color_principal, color_secundario, logo_url)
+    (nombre_negocio, ruc, descripcion, direccion, telefono_redes, color_principal, color_secundario, logo_url)
 VALUES
-    ('Mar y Limón Cevichería', 'Sabores marinos preparados al momento', '#1f7660', '#e9785e', NULL);
+    ('Mar y Limón Cevichería', '20601234567', 'Sabores marinos preparados al momento', 'Av. La Marina 1234, San Miguel, Lima', '912268166', '#1f7660', '#e9785e', NULL);
 
 -- Promociones de demostración; el administrador puede editarlas desde el panel.
 INSERT INTO promociones

@@ -1,0 +1,13 @@
+[33mc5ee233[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdeploy-main[m[33m)[m Separa comprobantes y mejora flujo de pedidos
+ .../com/restogestion/config/SecurityConfig.java    |  2 [32m+[m[31m-[m
+ .../controller/ComprobanteController.java          | 33 [32m++++++++++++++++++++++[m
+ .../restogestion/controller/MesaController.java    | 15 [32m++++++++[m[31m--[m
+ .../restogestion/controller/PedidoController.java  | 26 [32m+++++++++++++++[m[31m--[m
+ .../restogestion/repository/PedidoRepository.java  |  5 [32m++++[m
+ .../com/restogestion/service/PedidoService.java    | 16 [32m+++++++++++[m
+ src/main/resources/static/css/mesas.css            |  2 [32m++[m
+ src/main/resources/templates/caja/comprobante.html | 30 [32m++++++++++++++[m[31m------[m
+ src/main/resources/templates/index.html            | 25 [32m++++++++++++++[m[31m--[m
+ src/main/resources/templates/mesas/index.html      |  4 [32m++[m[31m-[m
+ src/main/resources/templates/pedidos/index.html    | 16 [32m+++++++++[m[31m--[m
+ 11 files changed, 154 insertions(+), 20 deletions(-)

@@ -49,16 +49,22 @@ public class CajaController {
                 .filter(mesa -> "CUENTA".equalsIgnoreCase(mesa.getEstado()))
                 .toList();
         List<String> estadosActivos = List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO");
-        Map<Long, Pedido> pedidosPorMesa = new HashMap<>();
+        Map<Long, List<Pedido>> pedidosPorMesa = new HashMap<>();
+        Map<Long, BigDecimal> totalesPorMesa = new HashMap<>();
         for (Mesa mesa : mesas) {
-            pedidoRepository.findFirstByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraDesc(mesa.getIdMesa(), estadosActivos)
-                    .ifPresent(pedido -> pedidosPorMesa.put(mesa.getIdMesa(), pedido));
+            List<Pedido> pedidos = pedidoRepository.findByMesaIdMesaAndEstadoPedidoInOrderByFechaHoraAsc(mesa.getIdMesa(), estadosActivos);
+            pedidosPorMesa.put(mesa.getIdMesa(), pedidos);
+            totalesPorMesa.put(mesa.getIdMesa(), pedidos.stream()
+                    .map(Pedido::getTotalCalculado)
+                    .filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
         }
         var sesion = cajaService.obtenerSesionActiva().orElse(null);
         model.addAttribute("sesion", sesion);
         model.addAttribute("saldoEsperado", sesion == null ? BigDecimal.ZERO : cajaService.calcularSaldoEsperado(sesion));
         model.addAttribute("mesas", mesas);
         model.addAttribute("pedidosPorMesa", pedidosPorMesa);
+        model.addAttribute("totalesPorMesa", totalesPorMesa);
         // Un pedido con comprobante ya no debe aparecer como pendiente para caja.
         List<Pedido> pedidosPendientes = pedidoRepository.findPendientesDeCobro(
                 java.util.List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"));

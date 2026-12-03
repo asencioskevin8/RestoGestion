@@ -1,6 +1,6 @@
 -- CARTA OFICIAL DE RESTOGESTIÓN
 -- Ejecutar después de restogestion.sql en una base recién creada.
--- Crea 8 categorías y 32 productos con stock inicial cero.
+-- Crea 8 categorías y 32 productos con stock inicial disponible para la demo.
 
 SET NAMES utf8mb4;
 USE restogestion;
@@ -25,6 +25,7 @@ FROM (
     UNION ALL SELECT 'Ceviches', 'Ceviche de conchas negras', 'Conchas negras marinadas con limón, cebolla y ají.', 40.00
     UNION ALL SELECT 'Ceviches', 'Tiradito clásico', 'Láminas de pescado bañadas en crema de ají amarillo y limón.', 30.00
     UNION ALL SELECT 'Ceviches', 'Ceviche carretillero', 'Ceviche de pescado con chicharrón y guarniciones.', 35.00
+    UNION ALL SELECT 'Ceviches', 'Ceviche de pescado familiar', 'Presentación familiar de ceviche de pescado con guarniciones.', 55.00
     UNION ALL SELECT 'Entradas', 'Leche de tigre clásica', 'Leche de tigre con trozos de pescado y acompañamientos.', 15.00
     UNION ALL SELECT 'Entradas', 'Leche de tigre especial', 'Leche de tigre con pescado y mariscos.', 20.00
     UNION ALL SELECT 'Entradas', 'Causa de langostinos', 'Causa de papa amarilla con langostinos.', 22.00
@@ -75,3 +76,5 @@ LEFT JOIN productos p ON p.id_categoria = c.id_categoria
 WHERE c.activo = TRUE
 GROUP BY c.id_categoria, c.nombre_categoria, c.orden_menu
 ORDER BY c.orden_menu;
+
+SELECT COUNT(*) AS total_productos FROM productos;
