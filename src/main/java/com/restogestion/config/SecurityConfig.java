@@ -98,7 +98,7 @@ public class SecurityConfig {
                                              AuthenticationSuccessHandler successHandler) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/css/**", "/js/**", "/images/**", "/error").permitAll()
+                        .requestMatchers("/login", "/carta", "/css/**", "/js/**", "/images/**", "/error").permitAll()
                         .requestMatchers("/menu/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/usuarios/**", "/reportes/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/cliente/**").hasRole("CLIENTE")

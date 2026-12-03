@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Carta pública</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root { --ink:#173c3b; --green:#28785f; --soft:#edf7f1; --line:#dbe8df; --paper:#fffdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:linear-gradient(135deg,#f4f8f3,#fffaf1); font-family:Arial,sans-serif; }
+    main { max-width:1120px; margin:auto; padding:34px 20px 50px; }
+    .hero { padding:32px; border:1px solid var(--line); border-radius:22px; background:var(--paper); box-shadow:0 12px 35px rgba(31,76,61,.08); }
+    .brand { display:flex; gap:14px; align-items:center; }
+    .logo { display:grid; place-items:center; width:50px; height:50px; border-radius:15px; color:#fff; background:var(--green); font-size:25px; }
+    h1 { margin:0; font-size:clamp(28px,5vw,48px); } h2 { margin:0 0 18px; font-size:23px; }
+    .subtitle { margin:8px 0 0; color:#668078; }
+    .promotion { margin-top:22px; padding:14px 16px; border-radius:12px; color:#694a22; background:#fff2d7; }
+    .categories { display:flex; flex-wrap:wrap; gap:9px; margin:25px 0; }
+    .category { padding:8px 14px; border:1px solid #b9d6c5; border-radius:999px; color:var(--green); background:var(--soft); font-weight:700; }
+    .menu { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+    .section { padding:20px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.75); }
+    .section h2 { padding-bottom:10px; border-bottom:2px solid #e7a078; }
+    .item { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #edf1eb; }
+    .item:last-child { border-bottom:0; } .item small { display:block; margin-top:4px; color:#71837d; }
+    .price { white-space:nowrap; font-weight:800; } .empty { color:#71837d; }
+    @media (max-width:600px) { main { padding:16px 12px 30px; } .hero { padding:22px 16px; } .section { padding:16px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="brand"><div class="logo"><i class="bi bi-shop"></i></div><div><h1 th:text="${configuracion != null ? configuracion.nombreNegocio : 'RestoGestión'}">Mar y Limón Cevichería</h1><p class="subtitle" th:text="${configuracion != null && configuracion.descripcion != null ? configuracion.descripcion : 'Carta digital del restaurante'}">Sabores marinos preparados al momento</p></div></div>
+    <div th:if="${!promociones.isEmpty()}" class="promotion"><strong><i class="bi bi-megaphone"></i> Promociones vigentes</strong><div th:each="promocion : ${promociones}" th:text="${promocion.nombre + ' · ' + (promocion.descripcion != null ? promocion.descripcion : '')}">Promoción</div></div>
+  </header>
+  <nav class="categories" aria-label="Categorías de la carta"><span class="category" th:each="categoria : ${categorias}" th:text="${categoria.nombreCategoria}">Ceviches</span></nav>
+  <section class="menu">
+    <article class="section" th:each="categoria : ${categorias}"><h2 th:text="${categoria.nombreCategoria}">Ceviches</h2><div class="item" th:each="producto : ${productos}" th:if="${producto.categoria != null and producto.categoria.idCategoria == categoria.idCategoria}"><div><strong th:text="${producto.nombreProducto}">Ceviche clásico</strong><small th:if="${producto.descripcion != null}" th:text="${producto.descripcion}">Descripción</small></div><span class="price" th:text="${'S/ ' + producto.precioUnitario}">S/ 28.00</span></div></article>
+  </section>
+</main>
+</body>
+</html>

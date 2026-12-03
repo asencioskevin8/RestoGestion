@@ -73,7 +73,7 @@
   <!-- SCRIPT CONECTADO A SPRING BOOT -->
   <script>
     let restaurantName = 'Mar y Limón Cevichería';
-    const publicMenuUrl = `${window.location.origin}/cliente`;
+    const publicMenuUrl = `${window.location.origin}/carta`;
     let products = [];
     let tables = [];
     let tickets = [];
@@ -357,7 +357,7 @@
     // ----------------------------------------------------------
     function renderPublicMenu() {
       const activeProducts = products.filter(p => p.available !== false && p.stock > 0);
-      return `${heading('Operación · Canal público', 'Carta pública', 'La carta se consulta desde un único enlace y puede abrirse desde cualquier dispositivo.', '<a class="button primary" href="/cliente" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir carta</a>')}
+      return `${heading('Operación · Canal público', 'Carta pública', 'La carta se consulta desde un único enlace y puede abrirse desde cualquier dispositivo.', '<a class="button primary" href="/carta" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir carta</a>')}
         <section class="dashboard-grid">
           <article class="panel">
             <div class="panel-head"><div><div class="panel-title">${restaurantName}</div><div class="section-note">Vista publicada para comensales</div></div><span class="badge green">Activa</span></div>
