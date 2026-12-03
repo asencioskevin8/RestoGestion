@@ -106,6 +106,7 @@
             </div>
             <span class="estado-badge" th:classappend="${'estado-' + #strings.toLowerCase(m.estado)}"
                   th:text="${etiquetas[m.estado]}">Libre</span>
+            <span class="estado-badge pedido-tomado" th:if="${mesasConPedido.contains(m.idMesa)}">Pedido tomado</span>
           </div>
 
           <div class="asientos" th:attr="aria-label=|${m.comensalesActuales} de ${m.capacidad} asientos ocupados|">
@@ -166,7 +167,8 @@
                 <input type="hidden" name="estado" value="CUENTA">
                 <button type="submit" class="button primary"><i class="bi bi-receipt"></i> Pedir cuenta</button>
               </form>
-              <a class="button primary" th:href="@{/pedidos/nuevo(numeroMesa=${m.numeroMesa})}"><i class="bi bi-receipt me-1"></i> Tomar pedido</a>
+              <div class="nota-estado pedido-nota" th:if="${mesasConPedido.contains(m.idMesa)}"><i class="bi bi-check2-circle"></i> Pedido tomado. Puedes agregar otro.</div>
+              <a class="button primary" th:href="@{/pedidos/nuevo(numeroMesa=${m.numeroMesa})}"><i class="bi bi-receipt me-1"></i><span th:text="${mesasConPedido.contains(m.idMesa)} ? 'Agregar pedido' : 'Tomar pedido'">Tomar pedido</span></a>
             </div>
 
             <!-- CUENTA: pendiente de cobro en Caja -->

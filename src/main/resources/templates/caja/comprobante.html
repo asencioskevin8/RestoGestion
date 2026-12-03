@@ -3,19 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comprobante | RestoGestión</title>
+  <title th:text="${'Comprobante | ' + (configuracion != null ? configuracion.nombreNegocio : 'Cevichería')}">Comprobante</title>
   <style>
     :root { --ink:#193c3a; --accent:#e87955; --soft:#f5f1e9; --line:#d8e2df; }
     * { box-sizing:border-box; }
     body { margin:0; background:#1c2827; color:#1d2928; font-family:Georgia, 'Times New Roman', serif; }
     .receipt { max-width:960px; margin:28px auto; padding:32px; background:#fffdf9; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+    .receipt.boleta { max-width:520px; font-family:Arial,sans-serif; }
+    .receipt.boleta .top { display:block; text-align:center; border-bottom:1px solid var(--ink); }
+    .receipt.boleta .brand { display:block; }
+    .receipt.boleta .brand img { width:54px; height:54px; margin-bottom:8px; }
+    .receipt.boleta .brand h1 { font-size:24px; }
+    .receipt.boleta .brand p { font-size:12px; }
+    .receipt.boleta .document { display:block; text-align:center; margin:18px 0; }
+    .receipt.boleta .document h2 { font-size:20px; margin-bottom:9px; }
+    .receipt.boleta .number { min-width:0; display:inline-block; font-size:17px; }
+    .receipt.boleta .section-title { background:transparent; border-bottom:1px solid var(--line); }
+    .receipt.boleta .bottom { display:block; }
+    .receipt.boleta .totals { max-width:300px; margin:16px 0 0 auto; }
+    .receipt.boleta .qr-area { justify-content:center; text-align:center; flex-direction:column; }
+    .receipt.factura .top { padding-bottom:20px; }
+    .receipt.factura .document h2 { font-size:29px; }
+    .receipt.factura .number { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .receipt.factura .section-title { background:#eaf1f0; font-size:15px; }
     .top { display:flex; justify-content:space-between; gap:24px; align-items:flex-start; border-bottom:2px solid var(--ink); padding-bottom:18px; }
     .brand { display:flex; gap:14px; align-items:center; min-width:0; }
     .brand img { width:70px; height:70px; object-fit:contain; border-radius:12px; }
     .brand h1 { margin:0; color:var(--ink); font-size:30px; line-height:1; letter-spacing:-.4px; }
     .brand p { margin:7px 0 0; color:#65736e; font-size:13px; }
-    .managed { text-align:right; color:#65736e; font-size:12px; line-height:1.35; }
-    .managed strong { display:block; color:var(--ink); font-family:Arial,sans-serif; font-size:16px; }
     .document { display:flex; justify-content:space-between; gap:20px; align-items:center; margin:22px 0; }
     .document h2 { margin:0; color:var(--ink); font-family:Arial,sans-serif; font-size:25px; letter-spacing:.7px; }
     .number { min-width:230px; padding:10px 16px; border:1px solid var(--ink); border-radius:6px; text-align:center; color:var(--ink); font-family:Arial,sans-serif; font-weight:700; font-size:19px; letter-spacing:1px; }
@@ -48,7 +63,7 @@
   </style>
 </head>
 <body>
-<main class="receipt">
+<main class="receipt" th:classappend="${comprobante.tipoComprobante == 'FACTURA'} ? ' factura' : ' boleta'">
   <header class="top">
     <div class="brand">
       <img th:if="${configuracion != null and !#strings.isEmpty(configuracion.logoUrl)}" th:src="${configuracion.logoUrl}" alt="Logo del restaurante">
@@ -57,9 +72,8 @@
         <p th:text="${configuracion != null and !#strings.isEmpty(configuracion.descripcion) ? configuracion.descripcion : 'Sabores marinos preparados al momento'}">Sabores marinos preparados al momento</p>
       </div>
     </div>
-    <div class="managed">Gestionado por<strong>RestoGestión</strong><span th:if="${configuracion != null and !#strings.isEmpty(configuracion.telefonoRedes)}" th:text="${configuracion.telefonoRedes}">Contacto</span></div>
   </header>
-  <section class="document"><h2 th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'FACTURA' : 'BOLETA DE VENTA'}">BOLETA DE VENTA</h2><div class="number" th:text="${comprobante.serie + ' - ' + #numbers.formatInteger(comprobante.numero, 8)}">B001 - 00001234</div></section>
+  <section class="document"><h2 th:text="${comprobante.tipoComprobante == 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA ELECTRÓNICA'}">BOLETA ELECTRÓNICA</h2><div class="number" th:text="${comprobante.serie + ' - ' + #numbers.formatInteger(comprobante.numero, 8)}">B001 - 00001234</div></section>
   <section class="section"><h3 class="section-title">Datos del restaurante</h3><div class="data-grid">
     <p><strong>Nombre:</strong> <span th:text="${configuracion != null ? configuracion.nombreNegocio : 'Mar y Limón Cevichería'}">Mar y Limón Cevichería</span></p>
     <p><strong>Fecha:</strong> <span th:text="${#temporals.format(comprobante.fechaEmision, 'dd/MM/yyyy HH:mm')}">22/11/2026 14:30</span></p>
@@ -77,8 +91,8 @@
   </table></section>
   <div class="bottom"><div class="payment"><p><strong>Forma de pago:</strong> <span th:text="${comprobante.metodoPago.nombreMetodo}">EFECTIVO</span></p><p><strong>Mesa:</strong> <span th:text="${comprobante.pedido.mesa != null ? comprobante.pedido.mesa.numeroMesa : 'Cliente'}">M01</span></p><p th:if="${comprobante.montoRecibido != null and comprobante.montoRecibido.signum() > 0}"><strong>Recibido:</strong> <span th:text="${'S/ ' + comprobante.montoRecibido}">S/ 0.00</span> · <strong>Vuelto:</strong> <span th:text="${'S/ ' + comprobante.vueltoEntregado}">S/ 0.00</span></p></div>
     <div class="totals"><p><span>Subtotal</span><span th:text="${'S/ ' + comprobante.subtotal}">S/ 0.00</span></p><p><span>IGV</span><span th:text="${'S/ ' + comprobante.igv}">S/ 0.00</span></p><p class="grand-total"><span>Importe total</span><span th:text="${'S/ ' + comprobante.importeTotal}">S/ 0.00</span></p></div></div>
-  <section class="qr-area"><div id="receiptQr" th:attr="data-url=@{/caja/comprobante/{id}(id=${comprobante.idComprobante})}" aria-label="Código QR del comprobante"></div><div><strong>Consulta del comprobante</strong><br>Escanea este código para abrir esta vista desde otro dispositivo.<br>Este QR identifica el comprobante dentro de RestoGestión.</div></section>
-  <div class="actions"><a class="back" th:href="@{/caja}">Volver a caja</a><button class="print" type="button" onclick="window.print()">Imprimir comprobante</button></div>
+  <section class="qr-area"><div id="receiptQr" th:attr="data-url=@{/comprobantes/verificar/{id}(id=${comprobante.idComprobante})}" aria-label="Código QR de verificación"></div><div><strong>Verificación del comprobante</strong><br>Escanea este código para consultar la información emitida.</div></section>
+  <div class="actions"><a class="back" th:href="${verificacionPublica == true ? '/carta' : '/caja'}" th:text="${verificacionPublica == true ? 'Ver carta' : 'Volver a caja'}">Volver</a><button class="print" type="button" onclick="window.print()">Imprimir comprobante</button></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>const qrContainer=document.getElementById('receiptQr');if(qrContainer&&window.QRCode){new QRCode(qrContainer,{text:new URL(qrContainer.dataset.url,window.location.origin).href,width:116,height:116,colorDark:'#193c3a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}</script>

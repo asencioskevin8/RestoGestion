@@ -1082,9 +1082,12 @@
                 <option value="RUC">RUC</option>
               </select>
               <label style="margin-top:8px;">Número de documento</label>
-              <input type="text" id="clientDocNumber" maxlength="11" placeholder="Número de documento">
+              <div style="display:flex;gap:8px;align-items:end"><div style="flex:1"><input type="text" id="clientDocNumber" maxlength="11" placeholder="Número de documento"></div><button class="button" type="button" onclick="validarClienteAdmin()">Validar</button></div>
               <label style="margin-top:8px;">Nombre o razón social</label>
               <input type="text" id="clientName" placeholder="Nombre del cliente">
+              <label style="margin-top:8px;">Dirección</label>
+              <input type="text" id="clientAddress" placeholder="Dirección fiscal">
+              <small id="clientValidationStatus" class="section-note">Valida el DNI o RUC para completar los datos.</small>
             </div>
 
             <div class="modal-field">
@@ -1122,6 +1125,22 @@
       documentType.value = type === 'FACTURA' ? 'RUC' : 'DNI';
     }
 
+    async function validarClienteAdmin() {
+      const tipo = document.getElementById('clientDocType').value;
+      const numero = document.getElementById('clientDocNumber').value.trim();
+      const estado = document.getElementById('clientValidationStatus');
+      if (!numero) { estado.textContent = 'Ingresa el número de documento.'; return; }
+      estado.textContent = 'Consultando documento...';
+      try {
+        const response = await fetch(`/api/clientes/validar?tipo=${tipo}&numero=${encodeURIComponent(numero)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Documento no encontrado');
+        document.getElementById('clientName').value = data.nombre || '';
+        document.getElementById('clientAddress').value = data.direccion || '';
+        estado.textContent = `Documento validado: ${data.estado}`;
+      } catch (error) { estado.textContent = error.message || 'No se pudo validar el documento.'; }
+    }
+
     function calcChange(total) {
       const received = parseFloat(document.getElementById('cashReceived').value) || 0;
       const change = received - total;
@@ -1147,6 +1166,7 @@
       const clientDocType = document.getElementById('clientDocType')?.value || null;
       const clientDocNumber = document.getElementById('clientDocNumber')?.value.trim() || null;
       const clientName = document.getElementById('clientName')?.value.trim() || null;
+      const clientAddress = document.getElementById('clientAddress')?.value.trim() || null;
 
       if (docType !== 'BOLETA_SIMPLE' && (!clientDocNumber || !clientName)) {
         notify('Completa el documento y nombre del cliente para emitir el comprobante.');
@@ -1164,7 +1184,8 @@
             montoRecibido: cashReceived,
             tipoDocumentoCliente: clientDocType,
             numeroDocumentoCliente: clientDocNumber,
-            nombreCliente: clientName
+            nombreCliente: clientName,
+            direccionCliente: clientAddress
           })
         });
 

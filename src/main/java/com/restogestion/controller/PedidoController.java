@@ -19,6 +19,10 @@ import com.restogestion.service.ProductoService;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Controller
 @RequestMapping("/pedidos")
@@ -41,11 +45,26 @@ public class PedidoController {
     public String listarPedidos(@RequestParam(name = "estado", required = false, defaultValue = "TODOS") String estado,
                                 Model model, Authentication authentication) {
         String filtro = estado == null ? "TODOS" : estado.toUpperCase();
-        List<Pedido> pedidos = "TODOS".equals(filtro)
-                ? pedidoService.listarPedidosActivos()
-                : pedidoService.listarPedidosPorEstado(filtro);
+        LocalDateTime inicio = LocalDate.now().atStartOfDay();
+        LocalDateTime fin = inicio.plusDays(1);
+        boolean esMesero = tieneRol(authentication, "ROLE_MESERO");
+        String username = esMesero && authentication != null ? authentication.getName() : null;
+        String estadoConsulta = "TODOS".equals(filtro) ? null : filtro;
+        List<Pedido> pedidosDelDia = pedidoService.listarPedidosDelDia(inicio, fin, null, username);
+        List<Pedido> pedidos = estadoConsulta == null
+                ? pedidosDelDia
+                : pedidoService.listarPedidosDelDia(inicio, fin, estadoConsulta, username);
         model.addAttribute("pedidos", pedidos);
         model.addAttribute("estadoFiltro", filtro);
+        model.addAttribute("esMesero", esMesero);
+        model.addAttribute("fechaConsulta", LocalDate.now());
+        Map<String, Long> conteoEstados = new LinkedHashMap<>();
+        conteoEstados.put("TOTAL", (long) pedidosDelDia.size());
+        conteoEstados.put("PENDIENTE", pedidosDelDia.stream().filter(p -> "PENDIENTE".equals(p.getEstadoPedido())).count());
+        conteoEstados.put("EN_PREPARACION", pedidosDelDia.stream().filter(p -> "EN_PREPARACION".equals(p.getEstadoPedido())).count());
+        conteoEstados.put("LISTO", pedidosDelDia.stream().filter(p -> "LISTO".equals(p.getEstadoPedido())).count());
+        conteoEstados.put("ENTREGADO", pedidosDelDia.stream().filter(p -> "ENTREGADO".equals(p.getEstadoPedido())).count());
+        model.addAttribute("conteoEstados", conteoEstados);
         model.addAttribute("puedeCrearPedido", tieneRol(authentication, "ROLE_ADMINISTRADOR")
                 || tieneRol(authentication, "ROLE_MESERO"));
         return "pedidos/index";
@@ -70,6 +89,7 @@ public class PedidoController {
             return "redirect:/mesas";
         }
         model.addAttribute("mesaSeleccionada", mesa);
+        model.addAttribute("mesaTienePedido", pedidoService.mesaTienePedidoActivo(mesa.getIdMesa()));
         model.addAttribute("productos", productoService.listarTodos());
         model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
         return "pedidos/form";

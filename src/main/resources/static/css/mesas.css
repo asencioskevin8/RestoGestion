@@ -34,6 +34,7 @@
 .estado-badge.estado-reservada { color: #9a682c; background: var(--gold-soft); }
 .estado-badge.estado-cuenta { color: var(--blue); background: var(--blue-soft); }
 .estado-badge.estado-limpieza { color: #6b4d75; background: #f3edf5; }
+.estado-badge.pedido-tomado { color: #315f86; background: #e7f1fa; }
 
 /* Asientos: un punto por silla; relleno = comensal sentado */
 .asientos { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 4px; min-height: 12px; }
@@ -53,6 +54,7 @@
 .mesa-card .mesa-acciones .button { margin-top: 0; }
 .mesa-acciones .secundaria { margin-top: 0; }
 .nota-estado { margin-top: 11px; color: var(--muted); font-size: 11px; }
+.pedido-nota { color: #315f86; font-weight: 650; }
 
 .mesa-herramientas { display: flex; justify-content: flex-end; gap: 7px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .icon-button { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: white; cursor: pointer; text-decoration: none; font-size: 13px; }

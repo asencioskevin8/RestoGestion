@@ -2,6 +2,7 @@ package com.restogestion.controller;
 
 import com.restogestion.entity.Mesa;
 import com.restogestion.service.MesaService;
+import com.restogestion.service.PedidoService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.security.core.Authentication;
@@ -14,6 +15,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * RF-05 · Salón y Mapa de Mesas.
@@ -24,9 +27,11 @@ import java.util.Map;
 public class MesaController {
 
     private final MesaService mesaService;
+    private final PedidoService pedidoService;
 
-    public MesaController(MesaService mesaService) {
+    public MesaController(MesaService mesaService, PedidoService pedidoService) {
         this.mesaService = mesaService;
+        this.pedidoService = pedidoService;
     }
 
     /** El formulario solo puede enviar estos campos; estado y comensales los controla el servicio. */
@@ -50,7 +55,13 @@ public class MesaController {
         etiquetas.put("CUENTA", "En cuenta");
         etiquetas.put("LIMPIEZA", "Limpieza");
 
-        model.addAttribute("mesas", mesaService.listarPorEstado(filtro));
+        var mesas = mesaService.listarPorEstado(filtro);
+        Set<Long> mesasConPedido = mesas.stream()
+                .filter(mesa -> pedidoService.mesaTienePedidoActivo(mesa.getIdMesa()))
+                .map(Mesa::getIdMesa)
+                .collect(Collectors.toSet());
+        model.addAttribute("mesas", mesas);
+        model.addAttribute("mesasConPedido", mesasConPedido);
         model.addAttribute("conteo", mesaService.contarPorEstado());
         model.addAttribute("resumen", mesaService.resumen());
         model.addAttribute("filtro", filtro);

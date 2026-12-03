@@ -74,7 +74,7 @@
     <div class="orders-header d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="h3 mb-0"><i class="bi bi-receipt text-primary me-2"></i>Gestión de Pedidos</h1>
-            <p class="text-muted small mb-0">Listado, comprobación de subtotales, totales y observaciones de comandas</p>
+            <p class="text-muted small mb-0">Pedidos del día <span th:text="${#temporals.format(fechaConsulta, 'dd/MM/yyyy')}">02/12/2026</span><span th:if="${esMesero}"> · Solo tus pedidos</span><span th:unless="${esMesero}"> · Todos los meseros</span></p>
         </div>
         <div class="d-flex gap-2">
             <a th:href="@{/mesas}" class="btn btn-outline-secondary"><i class="bi bi-grid-3x3-gap me-1"></i> Salón y mesas</a>
@@ -97,11 +97,19 @@
     </div>
 
     <div class="order-filters d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-sm" th:classappend="${estadoFiltro == 'TODOS'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='TODOS')}">Todos</a>
+        <a class="btn btn-sm" th:classappend="${estadoFiltro == 'TODOS'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='TODOS')}">Todos los del día</a>
         <a class="btn btn-sm" th:classappend="${estadoFiltro == 'PENDIENTE'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='PENDIENTE')}">Pendientes</a>
         <a class="btn btn-sm" th:classappend="${estadoFiltro == 'EN_PREPARACION'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='EN_PREPARACION')}">En preparación</a>
         <a class="btn btn-sm" th:classappend="${estadoFiltro == 'LISTO'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='LISTO')}">Listos</a>
         <a class="btn btn-sm" th:classappend="${estadoFiltro == 'ENTREGADO'} ? 'btn-primary' : 'btn-outline-primary'" th:href="@{/pedidos(estado='ENTREGADO')}">Entregados</a>
+    </div>
+
+    <div class="row g-3 mb-3 orders-summary">
+        <div class="col-6 col-md"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Total del día</small><div class="fs-4 fw-bold" th:text="${conteoEstados['TOTAL']}">0</div></div></div></div>
+        <div class="col-6 col-md"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Pendientes</small><div class="fs-4 fw-bold text-warning" th:text="${conteoEstados['PENDIENTE']}">0</div></div></div></div>
+        <div class="col-6 col-md"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">En preparación</small><div class="fs-4 fw-bold text-info" th:text="${conteoEstados['EN_PREPARACION']}">0</div></div></div></div>
+        <div class="col-6 col-md"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Listos</small><div class="fs-4 fw-bold text-success" th:text="${conteoEstados['LISTO']}">0</div></div></div></div>
+        <div class="col-6 col-md"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Entregados</small><div class="fs-4 fw-bold text-secondary" th:text="${conteoEstados['ENTREGADO']}">0</div></div></div></div>
     </div>
 
     <div class="card shadow-sm">
@@ -113,6 +121,7 @@
                             <th># ID</th>
                             <th>Mesa</th>
                             <th>Origen</th>
+                            <th>Mesero</th>
                             <th>Fecha / Hora</th>
                             <th>Observaciones</th>
                             <th>Estado</th>
@@ -124,6 +133,7 @@
                             <td class="fw-bold" th:text="${'#' + ped.idPedido}">#1</td>
                             <td th:text="${ped.mesa != null ? ped.mesa.numeroMesa : 'Barra'}">M01</td>
                             <td th:text="${ped.origen}">SALON</td>
+                            <td th:text="${ped.usuarioMesero != null ? ped.usuarioMesero.nombreCompleto : '—'}">—</td>
                             <td th:text="${#temporals.format(ped.fechaHora, 'dd/MM/yyyy HH:mm')}">27/10/2026 13:00</td>
                             <td>
                                 <span class="fst-italic text-secondary" th:text="${#strings.isEmpty(ped.observaciones) ? 'Sin observaciones' : ped.observaciones}">Sin notas</span>
@@ -137,7 +147,7 @@
                             <td class="fw-bold text-primary" th:text="${'S/ ' + #numbers.formatDecimal(ped.totalCalculado, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(pedidos)}">
-                            <td colspan="7" class="text-center text-muted py-4">No hay pedidos registrados en este estado.</td>
+                            <td colspan="8" class="text-center text-muted py-4">No hay pedidos del día en este estado. Los pedidos históricos no se muestran aquí.</td>
                         </tr>
                     </tbody>
                 </table>

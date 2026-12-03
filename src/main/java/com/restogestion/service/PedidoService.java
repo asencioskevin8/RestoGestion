@@ -45,6 +45,22 @@ public class PedidoService {
                 "PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO"));
     }
 
+    public List<Pedido> listarPedidosDelDia(LocalDateTime inicio, LocalDateTime fin, String estado, String username) {
+        if (username != null && !username.isBlank()) {
+            return estado == null
+                    ? pedidoRepository.findByUsuarioMeseroUsernameAndFechaHoraBetweenOrderByFechaHoraDesc(username, inicio, fin)
+                    : pedidoRepository.findByUsuarioMeseroUsernameAndEstadoPedidoAndFechaHoraBetweenOrderByFechaHoraDesc(username, estado, inicio, fin);
+        }
+        return estado == null
+                ? pedidoRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(inicio, fin)
+                : pedidoRepository.findByEstadoPedidoAndFechaHoraBetweenOrderByFechaHoraDesc(estado, inicio, fin);
+    }
+
+    public boolean mesaTienePedidoActivo(Long idMesa) {
+        return pedidoRepository.findByMesaIdMesaAndEstadoPedidoNot(idMesa, "CANCELADO").stream()
+                .anyMatch(p -> List.of("PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO").contains(p.getEstadoPedido()));
+    }
+
     @Transactional
     public Pedido registrarComanda(String numeroMesa, String origen, String observaciones, List<DetalleItemDTO> items) {
         if (items == null || items.isEmpty()) {
