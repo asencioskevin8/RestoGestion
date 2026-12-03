@@ -99,6 +99,9 @@
     let reportMethod = 'TODOS';
     let reportDesde = '';
     let reportHasta = '';
+    let reportDraftDesde = '';
+    let reportDraftHasta = '';
+    let reportRequestVersion = 0;
     let reportPage = 1;
     const reportPageSize = 10;
     let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
@@ -145,6 +148,11 @@
     async function syncBackendData() {
       if (syncInProgress) return false;
       syncInProgress = true;
+      const reportRangeKey = `${reportDesde}|${reportHasta}`;
+      const reportParams = new URLSearchParams();
+      if (reportDesde) reportParams.set('desde', reportDesde);
+      if (reportHasta) reportParams.set('hasta', reportHasta);
+      const reportUrl = `/api/reportes${reportParams.toString() ? `?${reportParams}` : ''}`;
       try {
         const [resMesas, resProds, resCategorias, resTickets, resCaja, resReportes, resUsuarios, resRoles, resConfig, resPromotions] = await Promise.all([
           fetch('/api/mesas'),
@@ -152,7 +160,7 @@
           fetch('/api/categorias'),
           fetch('/api/cocina/tickets'),
           fetch('/api/caja/resumen'),
-          fetch('/api/reportes'),
+          fetch(reportUrl),
           fetch('/api/usuarios'),
           fetch('/api/roles'),
           fetch('/api/configuracion'),
@@ -217,7 +225,11 @@
           cashSummary = await resCaja.json();
         }
 
-        if (resReportes.ok) reportData = await resReportes.json();
+        if (resReportes.ok) {
+          const nextReportData = await resReportes.json();
+          // Ignora respuestas iniciadas antes de que el usuario aplicara otro periodo.
+          if (reportRangeKey === `${reportDesde}|${reportHasta}`) reportData = nextReportData;
+        }
         if (resUsuarios.ok) {
           users = await resUsuarios.json();
           usersLoadError = '';
@@ -1118,7 +1130,7 @@
       if (reportHasta) exportParams.set('hasta', reportHasta);
       const exportQuery = exportParams.toString() ? `?${exportParams}` : '';
       return `${heading('Análisis · Reportes', 'Reportes y auditoría', 'Consulta el rendimiento del negocio desde la misma experiencia administrativa.', `<span style="display:flex;gap:8px"><a class="button" href="/api/reportes/export.csv${exportQuery}"><i class="bi bi-download"></i> Exportar CSV</a><button class="button" onclick="refreshReports()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button></span>`)}
-        <section class="panel report-panel" style="margin-bottom:18px"><div class="panel-body"><div class="toolbar report-toolbar"><span class="toolbar-label">Periodo:</span><label>Desde <input class="input" type="date" id="reportDesde" value="${reportDesde}"></label><label>Hasta <input class="input" type="date" id="reportHasta" value="${reportHasta}"></label><button class="button primary" onclick="applyReportDates()">Aplicar filtros</button><button class="button" onclick="clearReportDates()">Limpiar</button></div></div></section>
+        <section class="panel report-panel" style="margin-bottom:18px"><div class="panel-body"><div class="toolbar report-toolbar"><span class="toolbar-label">Periodo:</span><label>Desde <input class="input" type="date" id="reportDesde" value="${reportDraftDesde}" oninput="reportDraftDesde=this.value"></label><label>Hasta <input class="input" type="date" id="reportHasta" value="${reportDraftHasta}" oninput="reportDraftHasta=this.value"></label><button class="button primary" onclick="applyReportDates()">Aplicar filtros</button><button class="button" onclick="clearReportDates()">Limpiar</button></div></div></section>
         <section class="metrics report-metrics">
           <article class="metric"><div><div class="metric-label">Total vendido</div><div class="metric-value">${money(reportData.total)}</div><div class="metric-note">Cobros registrados</div></div><span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span></article>
           <article class="metric"><div><div class="metric-label">Efectivo</div><div class="metric-value">${money(reportData.efectivo)}</div><div class="metric-note">Ingresos en efectivo</div></div><span class="metric-icon"><i class="bi bi-cash"></i></span></article>
@@ -1177,12 +1189,16 @@
     function setReportMethod(method) { reportMethod = method; reportPage = 1; renderCurrentView(); }
 
     function applyReportDates() {
-      reportDesde = document.getElementById('reportDesde')?.value || '';
-      reportHasta = document.getElementById('reportHasta')?.value || '';
-      if (reportDesde && reportHasta && reportDesde > reportHasta) {
+      const desde = document.getElementById('reportDesde')?.value || '';
+      const hasta = document.getElementById('reportHasta')?.value || '';
+      if (desde && hasta && desde > hasta) {
         notify('La fecha Desde no puede ser posterior a la fecha Hasta.');
         return;
       }
+      reportDesde = desde;
+      reportHasta = hasta;
+      reportDraftDesde = desde;
+      reportDraftHasta = hasta;
       reportPage = 1;
       refreshReports();
     }
@@ -1190,11 +1206,15 @@
     function clearReportDates() {
       reportDesde = '';
       reportHasta = '';
+      reportDraftDesde = '';
+      reportDraftHasta = '';
       reportPage = 1;
       refreshReports();
     }
 
     async function refreshReports() {
+      const requestVersion = ++reportRequestVersion;
+      const rangeKey = `${reportDesde}|${reportHasta}`;
       try {
         const params = new URLSearchParams();
         if (reportDesde) params.set('desde', reportDesde);
@@ -1202,6 +1222,7 @@
         const response = await fetch(`/api/reportes${params.toString() ? `?${params}` : ''}`);
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.detail || body.message || 'No se pudo consultar reportes');
+        if (requestVersion !== reportRequestVersion || rangeKey !== `${reportDesde}|${reportHasta}`) return;
         reportData = body;
         renderCurrentView();
         notify('Reportes actualizados.');
