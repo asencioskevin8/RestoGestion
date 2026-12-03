@@ -99,6 +99,8 @@
     let reportMethod = 'TODOS';
     let reportDesde = '';
     let reportHasta = '';
+    let reportPage = 1;
+    const reportPageSize = 10;
     let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
     let dashboardPeriod = 'month';
     let dashboardMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
@@ -612,14 +614,35 @@
       new QRCode(target, { text: publicMenuUrl, width: 220, height: 220, colorDark: '#172b27', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
     }
 
+    function promotionProductOptionsMarkup(selectedProducts) {
+      const catalog = products
+        .filter(product => product.available !== false || selectedProducts.has(product.id))
+        .sort((a, b) => `${a.category || ''}${a.name || ''}`.localeCompare(`${b.category || ''}${b.name || ''}`, 'es'));
+      return catalog.length
+        ? catalog.map(product => `<label class="promotion-product-option" data-product-text="${escapeHtml(`${product.name || ''} ${product.category || ''}`.toLowerCase())}"><input type="checkbox" name="promotionProduct" value="${product.id}" ${selectedProducts.has(product.id) ? 'checked' : ''} onchange="updatePromotionProductCount()"><span><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.category || 'Sin categoría')}${product.stock != null ? ` · Stock ${product.stock}` : ''}</small></span></label>`).join('')
+        : '<div class="empty">No hay productos activos disponibles.</div>';
+    }
+
+    function filterPromotionProducts() {
+      const query = (document.getElementById('promotionProductSearch')?.value || '').trim().toLowerCase();
+      document.querySelectorAll('#promotionProducts .promotion-product-option').forEach(option => {
+        option.hidden = Boolean(query) && !option.dataset.productText.includes(query);
+      });
+    }
+
+    function updatePromotionProductCount() {
+      const count = document.querySelectorAll('#promotionProducts input[name="promotionProduct"]:checked').length;
+      const label = document.getElementById('promotionProductCount');
+      if (label) label.textContent = `${count} platos seleccionados. Puedes marcar todos los que correspondan.`;
+    }
+
     function openPromotionModal(id = null) {
       const existing = id == null ? null : promotions.find(item => item.idPromocion === id);
       const title = existing ? 'Editar promoción' : 'Nueva promoción';
       const selectedProducts = new Set((existing?.productos || []).map(item => item.idProducto));
-      const productOptions = products.map(product => `<option value="${product.id}" ${selectedProducts.has(product.id) ? 'selected' : ''}>${escapeHtml(product.name)} · ${escapeHtml(product.category)}</option>`).join('');
       const modal = document.createElement('div');
       modal.className = 'modal-overlay'; modal.id = 'promotionModal';
-      modal.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="promotionTitle"><div class="modal-title-row"><h2 id="promotionTitle">${title}</h2><button class="button" type="button" onclick="document.getElementById('promotionModal')?.remove()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div><form onsubmit="createPromotion(event, ${id == null ? 'null' : id})"><div class="modal-field"><label for="promotionName">Nombre</label><input id="promotionName" maxlength="120" required placeholder="Ej. Combo cevichero" value="${escapeHtml(existing?.nombre || '')}"></div><div class="modal-field"><label for="promotionDescription">Descripción</label><input id="promotionDescription" maxlength="255" placeholder="Detalle de la promoción" value="${escapeHtml(existing?.descripcion || '')}"></div><div class="modal-field"><label for="promotionProducts">Productos participantes</label><select id="promotionProducts" multiple size="4">${productOptions || '<option disabled>No hay productos registrados</option>'}</select><small class="section-note">Mantén Ctrl para seleccionar varios productos.</small></div><div class="modal-field"><label for="promotionDiscount">Descuento (%)</label><input id="promotionDiscount" type="number" min="0" max="100" step="0.01" value="${existing?.descuento || 10}" required></div><div class="modal-field"><label for="promotionStart">Fecha de inicio</label><input id="promotionStart" type="date" required value="${existing?.fechaInicio || ''}"></div><div class="modal-field"><label for="promotionEnd">Fecha de fin</label><input id="promotionEnd" type="date" required value="${existing?.fechaFin || ''}"></div><button class="button primary full" type="submit">Guardar promoción</button></form></div>`;
+      modal.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="promotionTitle"><div class="modal-title-row"><h2 id="promotionTitle">${title}</h2><button class="button" type="button" onclick="document.getElementById('promotionModal')?.remove()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div><form onsubmit="createPromotion(event, ${id == null ? 'null' : id})"><div class="modal-field"><label for="promotionName">Nombre</label><input id="promotionName" maxlength="120" required placeholder="Ej. Combo cevichero" value="${escapeHtml(existing?.nombre || '')}"></div><div class="modal-field"><label for="promotionDescription">Descripción</label><input id="promotionDescription" maxlength="255" placeholder="Detalle de la promoción" value="${escapeHtml(existing?.descripcion || '')}"></div><div class="modal-field"><label for="promotionProductSearch">Platos participantes</label><input id="promotionProductSearch" class="promotion-product-search" type="search" placeholder="Buscar plato o categoría..." oninput="filterPromotionProducts()"><div id="promotionProducts" class="promotion-product-picker">${promotionProductOptionsMarkup(selectedProducts)}</div><small id="promotionProductCount" class="section-note">${selectedProducts.size} platos seleccionados. Puedes marcar todos los que correspondan.</small></div><div class="modal-field"><label for="promotionDiscount">Descuento (%)</label><input id="promotionDiscount" type="number" min="0" max="100" step="0.01" value="${existing?.descuento || 10}" required></div><div class="modal-field"><label for="promotionStart">Fecha de inicio</label><input id="promotionStart" type="date" required value="${existing?.fechaInicio || ''}"></div><div class="modal-field"><label for="promotionEnd">Fecha de fin</label><input id="promotionEnd" type="date" required value="${existing?.fechaFin || ''}"></div><button class="button primary full" type="submit">Guardar promoción</button></form></div>`;
       document.body.append(modal);
       const today = new Date().toISOString().slice(0, 10);
       if (!existing) { document.getElementById('promotionStart').value = today; document.getElementById('promotionEnd').value = today; }
@@ -627,7 +650,7 @@
 
     async function createPromotion(event, id = null) {
       event.preventDefault();
-      const productos = [...document.getElementById('promotionProducts').selectedOptions].map(option => ({ idProducto: Number(option.value) }));
+      const productos = [...document.querySelectorAll('#promotionProducts input[name="promotionProduct"]:checked')].map(input => ({ idProducto: Number(input.value) }));
       const payload = { nombre: document.getElementById('promotionName').value.trim(), descripcion: document.getElementById('promotionDescription').value.trim(), descuento: Number(document.getElementById('promotionDiscount').value), fechaInicio: document.getElementById('promotionStart').value, fechaFin: document.getElementById('promotionEnd').value, activo: true, productos };
       try {
         const response = await fetch(id == null ? '/api/promociones' : `/api/promociones/${id}`, { method: id == null ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -1083,8 +1106,15 @@
     // ----------------------------------------------------------
     function renderReports() {
       const rows = (reportData.cobros || []).filter(row => reportMethod === 'TODOS' || row.metodo === reportMethod);
+      const totalPages = Math.max(1, Math.ceil(rows.length / reportPageSize));
+      reportPage = Math.min(reportPage, totalPages);
+      const pageStart = (reportPage - 1) * reportPageSize;
+      const pageRows = rows.slice(pageStart, pageStart + reportPageSize);
       const methods = ['TODOS', 'EFECTIVO', 'TARJETA', 'YAPE', 'PLIN'];
-      const exportQuery = reportDesde && reportHasta ? `?desde=${encodeURIComponent(reportDesde)}&hasta=${encodeURIComponent(reportHasta)}` : '';
+      const exportParams = new URLSearchParams();
+      if (reportDesde) exportParams.set('desde', reportDesde);
+      if (reportHasta) exportParams.set('hasta', reportHasta);
+      const exportQuery = exportParams.toString() ? `?${exportParams}` : '';
       return `${heading('Análisis · Reportes', 'Reportes y auditoría', 'Consulta el rendimiento del negocio desde la misma experiencia administrativa.', `<span style="display:flex;gap:8px"><a class="button" href="/api/reportes/export.csv${exportQuery}"><i class="bi bi-download"></i> Exportar CSV</a><button class="button" onclick="refreshReports()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button></span>`)}
         <section class="panel report-panel" style="margin-bottom:18px"><div class="panel-body"><div class="toolbar report-toolbar"><span class="toolbar-label">Periodo:</span><label>Desde <input class="input" type="date" id="reportDesde" value="${reportDesde}"></label><label>Hasta <input class="input" type="date" id="reportHasta" value="${reportHasta}"></label><button class="button primary" onclick="applyReportDates()">Aplicar filtros</button><button class="button" onclick="clearReportDates()">Limpiar</button></div></div></section>
         <section class="metrics report-metrics">
@@ -1098,8 +1128,9 @@
           <div class="panel-body">
             <div class="toolbar report-toolbar"><span class="toolbar-label">Filtrar por método:</span>${methods.map(method => `<button class="chip ${reportMethod === method ? 'active' : ''}" onclick="setReportMethod('${method}')">${method === 'TODOS' ? 'Todos' : method}</button>`).join('')}</div>
             <div class="table-scroll"><table class="inventory-table report-table"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Pedido</th><th>Método</th><th>Total</th><th>Acción</th></tr></thead><tbody>
-              ${rows.length ? rows.map(row => `<tr><td>${formatDate(row.fecha)}</td><td><strong>${escapeHtml(row.comprobante)}</strong></td><td>${row.pedido ?? '—'}</td><td><span class="badge ${row.metodo === 'EFECTIVO' ? 'green' : row.metodo === 'TARJETA' ? 'blue' : 'gold'}">${escapeHtml(row.metodo)}</span></td><td><strong>${money(row.total)}</strong></td><td>${row.idComprobante ? `<a class="button table-action" href="/caja/comprobante/${row.idComprobante}" target="_blank" rel="noopener">Ver comprobante</a>` : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay cobros registrados.</td></tr>'}
+              ${rows.length ? pageRows.map(row => `<tr><td>${formatDate(row.fecha)}</td><td><strong>${escapeHtml(row.comprobante)}</strong></td><td>${row.pedido ?? '—'}</td><td><span class="badge ${row.metodo === 'EFECTIVO' ? 'green' : row.metodo === 'TARJETA' ? 'blue' : 'gold'}">${escapeHtml(row.metodo)}</span></td><td><strong>${money(row.total)}</strong></td><td>${row.idComprobante ? `<a class="button table-action" href="/caja/comprobante/${row.idComprobante}" target="_blank" rel="noopener">Ver comprobante</a>` : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay cobros registrados.</td></tr>'}
             </tbody></table></div>
+            <div class="report-pagination"><span class="section-note">Mostrando ${rows.length ? pageStart + 1 : 0}–${Math.min(pageStart + reportPageSize, rows.length)} de ${rows.length} comprobantes</span><div class="report-pagination-pages"><button class="button" ${reportPage <= 1 ? 'disabled' : ''} onclick="setReportPage(${reportPage - 1})" aria-label="Página anterior">‹</button>${Array.from({ length: totalPages }, (_, index) => index + 1).slice(Math.max(0, reportPage - 3), Math.min(totalPages, reportPage + 2)).map(page => `<button class="button ${page === reportPage ? 'active' : ''}" onclick="setReportPage(${page})">${page}</button>`).join('')}<button class="button" ${reportPage >= totalPages ? 'disabled' : ''} onclick="setReportPage(${reportPage + 1})" aria-label="Página siguiente">›</button></div></div>
           </div>
         </section>
         <section class="grid-2" style="margin-top:18px"><article class="panel"><div class="panel-head"><div><div class="panel-title">Platos más vendidos</div><div class="section-note">Unidades vendidas en el periodo</div></div></div><div class="panel-body"><div class="table-scroll"><table class="inventory-table"><thead><tr><th>Plato</th><th>Unidades</th></tr></thead><tbody>${(reportData.productosMasVendidos || []).map(item => `<tr><td><strong>${escapeHtml(item.producto)}</strong></td><td>${item.unidades}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Sin ventas en el periodo.</td></tr>'}</tbody></table></div></div></article><article class="panel"><div class="panel-head"><div><div class="panel-title">Ventas por categoría</div><div class="section-note">Importe acumulado</div></div></div><div class="panel-body"><div class="table-scroll"><table class="inventory-table"><thead><tr><th>Categoría</th><th>Total</th></tr></thead><tbody>${(reportData.porCategoria || []).map(item => `<tr><td><strong>${escapeHtml(item.categoria)}</strong></td><td>${money(item.total)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Sin ventas en el periodo.</td></tr>'}</tbody></table></div></div></article></section>`;
@@ -1139,34 +1170,41 @@
       return Number.isNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
     }
 
-    function setReportMethod(method) { reportMethod = method; renderCurrentView(); }
+    function setReportPage(page) { reportPage = Math.max(1, Number(page) || 1); renderCurrentView(); }
+
+    function setReportMethod(method) { reportMethod = method; reportPage = 1; renderCurrentView(); }
 
     function applyReportDates() {
       reportDesde = document.getElementById('reportDesde')?.value || '';
       reportHasta = document.getElementById('reportHasta')?.value || '';
+      if (reportDesde && reportHasta && reportDesde > reportHasta) {
+        notify('La fecha Desde no puede ser posterior a la fecha Hasta.');
+        return;
+      }
+      reportPage = 1;
       refreshReports();
     }
 
     function clearReportDates() {
       reportDesde = '';
       reportHasta = '';
+      reportPage = 1;
       refreshReports();
     }
 
     async function refreshReports() {
       try {
         const params = new URLSearchParams();
-        if (reportDesde && reportHasta) {
-          params.set('desde', reportDesde);
-          params.set('hasta', reportHasta);
-        }
+        if (reportDesde) params.set('desde', reportDesde);
+        if (reportHasta) params.set('hasta', reportHasta);
         const response = await fetch(`/api/reportes${params.toString() ? `?${params}` : ''}`);
-        if (!response.ok) throw new Error('No se pudo consultar reportes');
-        reportData = await response.json();
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.detail || body.message || 'No se pudo consultar reportes');
+        reportData = body;
         renderCurrentView();
         notify('Reportes actualizados.');
       } catch (error) {
-        notify('No se pudieron actualizar los reportes.');
+        notify(error.message || 'No se pudieron actualizar los reportes.');
       }
     }
 
