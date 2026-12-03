@@ -2,6 +2,7 @@ package com.restogestion.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import com.restogestion.util.TextoNormalizador;
 
 @Entity
 @Table(name = "configuracion_restaurante")
@@ -40,13 +41,13 @@ public class ConfiguracionRestaurante {
     public ConfiguracionRestaurante() {}
 
     public Long getIdConfiguracion() { return idConfiguracion; }
-    public String getNombreNegocio() { return nombreNegocio; }
+    public String getNombreNegocio() { return TextoNormalizador.corregir(nombreNegocio); }
     public void setNombreNegocio(String nombreNegocio) { this.nombreNegocio = nombreNegocio; }
     public String getRuc() { return ruc; }
     public void setRuc(String ruc) { this.ruc = ruc; }
-    public String getDescripcion() { return descripcion; }
+    public String getDescripcion() { return TextoNormalizador.corregir(descripcion); }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
-    public String getDireccion() { return direccion; }
+    public String getDireccion() { return TextoNormalizador.corregir(direccion); }
     public void setDireccion(String direccion) { this.direccion = direccion; }
     public String getTelefonoRedes() { return telefonoRedes; }
     public void setTelefonoRedes(String telefonoRedes) { this.telefonoRedes = telefonoRedes; }

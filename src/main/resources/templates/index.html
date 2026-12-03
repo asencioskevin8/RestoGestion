@@ -100,6 +100,7 @@
     let reportHasta = '';
     let inventoryFilters = { query: '', category: '', stock: 'TODOS' };
     let dashboardPeriod = 'month';
+    let dashboardMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     let syncInProgress = false;
     let realtimeTimer;
 
@@ -361,34 +362,104 @@
       renderCurrentView();
     }
 
-    function dashboardRows(period) {
+    function dashboardMonthDate(value = dashboardMonth) {
+      const [year, month] = value.split('-').map(Number);
+      return new Date(year, month - 1, 1);
+    }
+
+    function dashboardMonthKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function dashboardMonthLabel(value = dashboardMonth) {
+      return dashboardMonthDate(value).toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+    }
+
+    function dashboardMonthOptions() {
+      const months = new Set([dashboardMonth, dashboardMonthKey(new Date())]);
+      (reportData.cobros || []).forEach(row => {
+        const date = new Date(row.fecha);
+        if (!Number.isNaN(date.getTime())) months.add(dashboardMonthKey(date));
+      });
+      return [...months].sort().reverse();
+    }
+
+    function dashboardRows(period, month = dashboardMonth) {
       const now = new Date();
       let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       if (period === 'week') {
         const day = start.getDay() || 7;
         start.setDate(start.getDate() - day + 1);
+        end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
       } else if (period === 'month') {
-        start.setDate(start.getDate() - 30);
+        start = dashboardMonthDate(month);
+        end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
       }
       return (reportData.cobros || []).filter(row => {
         const date = new Date(row.fecha);
-        return !Number.isNaN(date.getTime()) && date >= start && date <= now;
+        return !Number.isNaN(date.getTime()) && date >= start && date < end;
       });
     }
 
+    function dashboardComparison(period) {
+      if (period === 'month') {
+        const current = dashboardMonthDate();
+        const previous = new Date(current.getFullYear(), current.getMonth() - 1, 1);
+        const previousKey = dashboardMonthKey(previous);
+        return { label: dashboardMonthLabel(previousKey), rows: dashboardRows('month', previousKey) };
+      }
+      const now = new Date();
+      const currentStart = period === 'week'
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() || 7) - 1))
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = period === 'week' ? 7 : 1;
+      const previousStart = new Date(currentStart);
+      previousStart.setDate(previousStart.getDate() - days);
+      return {
+        label: period === 'week' ? 'Semana anterior' : 'Día anterior',
+        rows: (reportData.cobros || []).filter(row => {
+          const date = new Date(row.fecha);
+          return !Number.isNaN(date.getTime()) && date >= previousStart && date < currentStart;
+        })
+      };
+    }
+
+    function dashboardWeeklyRows(month = dashboardMonth) {
+      const start = dashboardMonthDate(month);
+      const lastDay = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+      return [1, 8, 15, 22].map((from, index, starts) => {
+        const to = index === starts.length - 1 ? lastDay + 1 : starts[index + 1];
+        const rows = (reportData.cobros || []).filter(row => {
+          const date = new Date(row.fecha);
+          return !Number.isNaN(date.getTime()) && date.getFullYear() === start.getFullYear()
+            && date.getMonth() === start.getMonth() && date.getDate() >= from && date.getDate() < to;
+        });
+        return { label: `Sem. ${index + 1}`, range: `${from}–${to - 1}`, total: rows.reduce((sum, row) => sum + Number(row.total || 0), 0), orders: rows.length };
+      });
+    }
+
+    function setDashboardMonth(value) {
+      dashboardMonth = value;
+      dashboardPeriod = 'month';
+      renderCurrentView();
+    }
+
     function dashboardPeriodName() {
-      return dashboardPeriod === 'day' ? 'Día actual' : dashboardPeriod === 'week' ? 'Semana actual' : 'Últimos 30 días';
+      return dashboardPeriod === 'day' ? 'Día actual' : dashboardPeriod === 'week' ? 'Semana actual' : `Mes de ${dashboardMonthLabel()}`;
     }
 
     function dashboardPeriodRange() {
       const now = new Date();
       const start = dashboardPeriod === 'month'
-        ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)
+        ? dashboardMonthDate()
         : dashboardPeriod === 'week'
           ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() || 7) - 1))
           : now;
+      const end = dashboardPeriod === 'month' ? new Date(start.getFullYear(), start.getMonth() + 1, 0)
+        : dashboardPeriod === 'week' ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6) : now;
       const fmt = value => value.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' });
-      return `${fmt(start)} – ${fmt(now)}`;
+      return `${fmt(start)} – ${fmt(end)}`;
     }
 
     function renderDashboardReference() {
@@ -396,6 +467,13 @@
       const total = currentRows.reduce((sum, row) => sum + Number(row.total || 0), 0);
       const orders = currentRows.length;
       const average = orders ? total / orders : 0;
+      const comparison = dashboardComparison(dashboardPeriod);
+      const previousTotal = comparison.rows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+      const change = previousTotal ? ((total - previousTotal) / previousTotal) * 100 : null;
+      const changeText = change == null ? 'Sin base anterior' : `${change >= 0 ? '+' : ''}${change.toFixed(1)}% vs. ${comparison.label}`;
+      const changeClass = change == null || change >= 0 ? 'positive' : 'negative';
+      const weeklyRows = dashboardWeeklyRows();
+      const maxWeekly = Math.max(...weeklyRows.map(row => row.total), 1);
       const occupied = tables.filter(t => t.status === 'Ocupada' || t.status === 'En cuenta').length;
       const totalTables = tables.length || 0;
       const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
@@ -415,13 +493,17 @@
       const maxBar = Math.max(...Object.values(bars), 1);
 
       return `<div class="dashboard-reference">
-        ${heading('Panel administrativo · En vivo', 'Dashboard', 'Resumen y análisis del restaurante.', `<div class="dashboard-actions"><div class="dashboard-period-toggle" role="group" aria-label="Periodo del dashboard">${[['day','Día'],['week','Semana'],['month','Mes']].map(([value, label]) => `<button class="dashboard-period-button ${dashboardPeriod === value ? 'active' : ''}" onclick="setDashboardPeriod('${value}')">${label}</button>`).join('')}</div><div class="dashboard-range"><i class="bi bi-calendar3"></i> ${dashboardPeriodRange()}</div><button class="button dashboard-refresh" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button></div>`)}
+        ${heading('Panel administrativo · En vivo', 'Dashboard', 'Resumen y análisis del restaurante.', `<div class="dashboard-actions"><div class="dashboard-period-toggle" role="group" aria-label="Periodo del dashboard">${[['day','Día'],['week','Semana'],['month','Mes']].map(([value, label]) => `<button class="dashboard-period-button ${dashboardPeriod === value ? 'active' : ''}" onclick="setDashboardPeriod('${value}')">${label}</button>`).join('')}</div><label class="dashboard-month-picker"><span>Mes analizado</span><select onchange="setDashboardMonth(this.value)">${dashboardMonthOptions().map(value => `<option value="${value}" ${value === dashboardMonth ? 'selected' : ''}>${dashboardMonthLabel(value)}</option>`).join('')}</select></label><div class="dashboard-range"><i class="bi bi-calendar3"></i> ${dashboardPeriodRange()}</div><button class="button dashboard-refresh" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise"></i> Actualizar datos</button></div>`)}
         <div class="dashboard-meta"><span><i class="bi bi-calendar3"></i> Periodo: <strong>${dashboardPeriodName()}</strong></span><span>Datos consultados: <strong>${new Date().toLocaleString('es-PE')}</strong></span></div>
         <section class="dashboard-kpis dashboard-reference-kpis" aria-label="Indicadores del periodo">
-          <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-graph-up-arrow"></i></div><div><div class="reference-kpi-label">Ventas del periodo</div><div class="reference-kpi-value">${money(total)}</div><div class="reference-kpi-note positive">Cobros registrados en el periodo</div></div></article>
+          <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-graph-up-arrow"></i></div><div><div class="reference-kpi-label">Ventas del periodo</div><div class="reference-kpi-value">${money(total)}</div><div class="reference-kpi-note ${changeClass}">${changeText}</div></div></article>
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-cart3"></i></div><div><div class="reference-kpi-label">Pedidos cobrados</div><div class="reference-kpi-value">${orders}</div><div class="reference-kpi-note">Pedidos con comprobante emitido</div></div></article>
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-receipt"></i></div><div><div class="reference-kpi-label">Ticket promedio</div><div class="reference-kpi-value">${money(average)}</div><div class="reference-kpi-note">Promedio por comprobante</div></div></article>
           <article class="reference-kpi alert-kpi"><div class="reference-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="reference-kpi-label">Alertas</div><div class="reference-kpi-value">${lowStock.length + outOfStock.length}</div><div class="reference-kpi-note warning-note">${outOfStock.length} agotados · ${lowStock.length} stock bajo</div></div></article>
+        </section>
+        <section class="dashboard-reference-grid dashboard-analysis-grid">
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2>Comparación de ventas</h2><p>Periodo seleccionado frente al anterior</p></div><span class="reference-panel-total">${change == null ? '—' : `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`}</span></div><div class="comparison-values"><div><span>Actual</span><strong>${money(total)}</strong><small>${orders} cobros</small></div><div><span>Anterior</span><strong>${money(previousTotal)}</strong><small>${comparison.rows.length} cobros · ${comparison.label}</small></div></div></article>
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2>Flujo semanal · ${escapeHtml(dashboardMonthLabel())}</h2><p>Semanas del 1 al último día del mes</p></div></div><div class="dashboard-bars weekly-bars">${weeklyRows.map(row => `<div class="dashboard-bar-item"><div class="dashboard-bar-value">${money(row.total)}</div><div class="dashboard-bar-track"><span style="height:${Math.max(8, Math.round((row.total / maxWeekly) * 100))}%"></span></div><small>${row.label}<br>${row.range} · ${row.orders} cobros</small></div>`).join('')}</div></article>
         </section>
         <section class="dashboard-reference-grid dashboard-reference-middle">
           <article class="reference-panel sales-chart-panel"><div class="reference-panel-head"><div><h2>Ventas del periodo</h2><p>Distribución de cobros registrados</p></div><span class="reference-panel-total">${money(total)}</span></div><div class="dashboard-bars">${Object.keys(bars).length ? Object.entries(bars).map(([label, value]) => `<div class="dashboard-bar-item"><div class="dashboard-bar-value">${money(value)}</div><div class="dashboard-bar-track"><span style="height:${Math.max(8, Math.round((value / maxBar) * 100))}%"></span></div><small>${label}</small></div>`).join('') : '<div class="reference-empty">No hay cobros en este periodo.</div>'}</div></article>

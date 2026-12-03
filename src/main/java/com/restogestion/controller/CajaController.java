@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/caja")
@@ -70,6 +71,7 @@ public class CajaController {
         model.addAttribute("sesion", sesion);
         model.addAttribute("saldoEsperado", sesion == null ? BigDecimal.ZERO : cajaService.calcularSaldoEsperado(sesion));
         model.addAttribute("mesas", mesas);
+        model.addAttribute("mesasConCobro", mesas.stream().map(Mesa::getIdMesa).collect(Collectors.toSet()));
         model.addAttribute("pedidosPorMesa", pedidosPorMesa);
         model.addAttribute("totalesPorMesa", totalesPorMesa);
         // Un pedido con comprobante ya no debe aparecer como pendiente para caja.

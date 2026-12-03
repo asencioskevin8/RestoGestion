@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import com.restogestion.util.TextoNormalizador;
 
 @Entity
 @Table(name = "productos")
@@ -77,10 +78,10 @@ public class Producto {
     public Categoria getCategoria() { return categoria; }
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
-    public String getNombreProducto() { return nombreProducto; }
+    public String getNombreProducto() { return TextoNormalizador.corregir(nombreProducto); }
     public void setNombreProducto(String nombreProducto) { this.nombreProducto = nombreProducto; }
 
-    public String getDescripcion() { return descripcion; }
+    public String getDescripcion() { return TextoNormalizador.corregir(descripcion); }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
     public BigDecimal getPrecioUnitario() { return precioUnitario; }
