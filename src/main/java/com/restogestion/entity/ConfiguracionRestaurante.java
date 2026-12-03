@@ -28,6 +28,12 @@ public class ConfiguracionRestaurante {
     @Column(name = "color_principal", length = 20)
     private String colorPrincipal;
 
+    @Column(name = "color_secundario", length = 20)
+    private String colorSecundario;
+
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
     public ConfiguracionRestaurante() {}
 
     public Long getIdConfiguracion() { return idConfiguracion; }
@@ -41,4 +47,8 @@ public class ConfiguracionRestaurante {
     public void setTelefonoRedes(String telefonoRedes) { this.telefonoRedes = telefonoRedes; }
     public String getColorPrincipal() { return colorPrincipal; }
     public void setColorPrincipal(String colorPrincipal) { this.colorPrincipal = colorPrincipal; }
+    public String getColorSecundario() { return colorSecundario; }
+    public void setColorSecundario(String colorSecundario) { this.colorSecundario = colorSecundario; }
+    public String getLogoUrl() { return logoUrl; }
+    public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
 }

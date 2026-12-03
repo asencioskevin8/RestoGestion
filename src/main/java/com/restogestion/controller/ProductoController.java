@@ -64,7 +64,8 @@ public class ProductoController {
             model.addAttribute("categorias", categoriaRepository.findByActivoTrueOrderByOrdenMenuAsc());
             return "menu/form";
         }
-        producto.setDisponible(producto.getStockActual() != null && producto.getStockActual().compareTo(java.math.BigDecimal.ZERO) > 0);
+        if (producto.getControlaStock() == null) producto.setControlaStock(true);
+        if (producto.getDisponible() == null) producto.setDisponible(true);
         productoService.guardar(producto);
         return "redirect:/menu";
     }

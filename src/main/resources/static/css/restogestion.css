@@ -98,7 +98,8 @@ h1 { margin: 0; font-size: 25px; font-weight: 720; letter-spacing: -.65px; }
 .public-menu-brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
 .public-menu-categories { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
 .qr-card { display: grid; justify-items: center; gap: 12px; text-align: center; }
-.qr-placeholder { display: grid; place-items: center; width: 128px; height: 128px; border: 8px solid var(--ink); border-radius: 8px; color: var(--paper); background: var(--ink); font-size: 74px; }
+.qr-code { display:grid; place-items:center; width:236px; min-height:236px; padding:8px; border:8px solid #172b27; border-radius:8px; background:#fff; }
+.qr-code img, .qr-code canvas { display:block; width:220px !important; height:220px !important; image-rendering:pixelated; }
 .qr-card code { max-width: 100%; overflow-wrap: anywhere; color: var(--muted); font-size: 10px; }
 body.dark-mode .public-menu-preview { background: #242b2b; }
 .attention-list { display: grid; gap: 0; }

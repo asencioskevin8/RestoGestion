@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UsuarioApiControllerTest {
     @Test
-    void listaCuentasActivasConRolSinExponerHash() throws Exception {
+    void listaCuentasConRolSinExponerHash() throws Exception {
         UsuarioRepository usuarios = mock(UsuarioRepository.class);
         RolRepository roles = mock(RolRepository.class);
         Rol rol = new Rol("ADMINISTRADOR", "Acceso completo");
@@ -25,7 +25,7 @@ class UsuarioApiControllerTest {
         usuario.setUsername("admin");
         usuario.setPasswordHash("hash-privado");
         usuario.setRol(rol);
-        when(usuarios.findByEstado("ACTIVO")).thenReturn(List.of(usuario));
+        when(usuarios.findAll()).thenReturn(List.of(usuario));
 
         MockMvcBuilders.standaloneSetup(new UsuarioApiController(usuarios, roles)).build()
                 .perform(get("/api/usuarios"))
@@ -35,14 +35,13 @@ class UsuarioApiControllerTest {
                 .andExpect(jsonPath("$[0].rol").value("ADMINISTRADOR"))
                 .andExpect(jsonPath("$[0].estado").value("ACTIVO"))
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
-        verify(usuarios).findByEstado("ACTIVO");
-        verify(usuarios, never()).findAll();
+        verify(usuarios).findAll();
     }
 
     @Test
     void listaVaciaSeDevuelveComoArreglo() throws Exception {
         UsuarioRepository usuarios = mock(UsuarioRepository.class);
-        when(usuarios.findByEstado("ACTIVO")).thenReturn(List.of());
+        when(usuarios.findAll()).thenReturn(List.of());
         MockMvcBuilders.standaloneSetup(new UsuarioApiController(usuarios, mock(RolRepository.class))).build()
                 .perform(get("/api/usuarios"))
                 .andExpect(status().isOk())

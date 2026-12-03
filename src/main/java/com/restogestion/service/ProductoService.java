@@ -31,7 +31,10 @@ public class ProductoService {
 
     @Transactional
     public void eliminar(Long id) {
-        productoRepository.deleteById(id);
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + id));
+        producto.setDisponible(false);
+        productoRepository.save(producto);
     }
 
     @Transactional

@@ -5,6 +5,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "promociones")
@@ -35,6 +37,12 @@ public class Promocion {
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "promocion_productos",
+            joinColumns = @JoinColumn(name = "id_promocion"),
+            inverseJoinColumns = @JoinColumn(name = "id_producto"))
+    private Set<Producto> productos = new LinkedHashSet<>();
+
     public Promocion() {}
 
     public Long getIdPromocion() { return idPromocion; }
@@ -51,4 +59,6 @@ public class Promocion {
     public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+    public Set<Producto> getProductos() { return productos; }
+    public void setProductos(Set<Producto> productos) { this.productos = productos == null ? new LinkedHashSet<>() : productos; }
 }

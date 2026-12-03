@@ -8,9 +8,11 @@ import com.restogestion.service.MesaService;
 import com.restogestion.service.PedidoService;
 import com.restogestion.service.ProductoService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -129,6 +131,8 @@ public class ApiController {
         configuracion.setDireccion(body.get("direccion"));
         configuracion.setTelefonoRedes(body.get("telefonoRedes"));
         configuracion.setColorPrincipal(body.get("colorPrincipal"));
+        configuracion.setColorSecundario(body.get("colorSecundario"));
+        configuracion.setLogoUrl(body.get("logoUrl"));
         return ResponseEntity.ok(configuracionRepository.save(configuracion));
     }
 
@@ -146,7 +150,51 @@ public class ApiController {
         }
         promocion.setIdPromocion(null);
         promocion.setActivo(true);
+        promocion.setProductos(productosDePromocion(promocion));
         return ResponseEntity.ok(promocionRepository.save(promocion));
+    }
+
+    @PutMapping("/promociones/{id}")
+    public ResponseEntity<?> actualizarPromocion(@PathVariable Long id, @RequestBody Promocion datos) {
+        if (datos.getNombre() == null || datos.getNombre().isBlank()
+                || datos.getFechaInicio() == null || datos.getFechaFin() == null
+                || datos.getFechaFin().isBefore(datos.getFechaInicio())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La promoción requiere nombre y fechas válidas"));
+        }
+        return promocionRepository.findById(id).map(actual -> {
+            actual.setNombre(datos.getNombre().trim());
+            actual.setDescripcion(datos.getDescripcion());
+            actual.setDescuento(datos.getDescuento() == null ? BigDecimal.ZERO : datos.getDescuento());
+            actual.setFechaInicio(datos.getFechaInicio());
+            actual.setFechaFin(datos.getFechaFin());
+            actual.setProductos(productosDePromocion(datos));
+            return ResponseEntity.ok(promocionRepository.save(actual));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/promociones/{id}")
+    public ResponseEntity<?> eliminarPromocion(@PathVariable Long id) {
+        if (!promocionRepository.existsById(id)) return ResponseEntity.notFound().build();
+        promocionRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Set<Producto> productosDePromocion(Promocion promocion) {
+        if (promocion.getProductos() == null || promocion.getProductos().isEmpty()) return new LinkedHashSet<>();
+        List<Long> ids = promocion.getProductos().stream().map(Producto::getIdProducto).filter(Objects::nonNull).toList();
+        return new LinkedHashSet<>(productoRepository.findAllById(ids));
+    }
+
+    @PutMapping("/promociones/{id}/estado")
+    public ResponseEntity<?> cambiarEstadoPromocion(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
+        return promocionRepository.findById(id).map(promocion -> {
+            Boolean activo = body == null ? null : body.get("activo");
+            if (activo == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "El estado de la promoción es obligatorio"));
+            }
+            promocion.setActivo(activo);
+            return ResponseEntity.ok(promocionRepository.save(promocion));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private ConfiguracionRestaurante crearConfiguracionPorDefecto() {
@@ -154,6 +202,7 @@ public class ApiController {
         configuracion.setNombreNegocio("Mar y Limón Cevichería");
         configuracion.setDescripcion("Sabores marinos preparados al momento");
         configuracion.setColorPrincipal("#1f7660");
+        configuracion.setColorSecundario("#e9785e");
         return configuracionRepository.save(configuracion);
     }
 
@@ -190,7 +239,11 @@ public class ApiController {
     }
 
     @PostMapping("/pedidos")
-    public ResponseEntity<?> crearPedido(@RequestBody PedidoRequest req) {
+    public ResponseEntity<?> crearPedido(@RequestBody PedidoRequest req, Authentication authentication) {
+        if (authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMINISTRADOR".equals(authority.getAuthority()))) {
+            return ResponseEntity.status(403).body(Map.of("error", "El administrador solo puede consultar pedidos"));
+        }
         if (req == null || req.numeroMesa == null || req.numeroMesa.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "La mesa es obligatoria"));
         }
@@ -409,6 +462,32 @@ public class ApiController {
                 .map(entry -> Map.of("producto", entry.getKey(), "unidades", entry.getValue()))
                 .toList());
         return respuesta;
+    }
+
+    @GetMapping(value = "/reportes/export.csv", produces = "text/csv")
+    @Transactional(readOnly = true)
+    public ResponseEntity<String> exportarReportesCsv(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> cobros = (List<Map<String, Object>>) getReportes(desde, hasta).get("cobros");
+        StringBuilder csv = new StringBuilder("Fecha,Comprobante,Pedido,Método,Total\n");
+        for (Map<String, Object> cobro : cobros) {
+            csv.append(csvValue(cobro.get("fecha"))).append(',')
+                    .append(csvValue(cobro.get("comprobante"))).append(',')
+                    .append(csvValue(cobro.get("pedido"))).append(',')
+                    .append(csvValue(cobro.get("metodo"))).append(',')
+                    .append(csvValue(cobro.get("total"))).append('\n');
+        }
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=restogestion-reportes.csv")
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body("\uFEFF" + csv);
+    }
+
+    private String csvValue(Object value) {
+        String text = value == null ? "" : String.valueOf(value);
+        return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 
     @PostMapping("/caja/cierre")

@@ -9,6 +9,7 @@ USE restogestion;
 -- Desactivar temporalmente revisión de llaves foráneas para regenerar limpio
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS promociones;
+DROP TABLE IF EXISTS promocion_productos;
 DROP TABLE IF EXISTS configuracion_restaurante;
 DROP TABLE IF EXISTS comprobantes_pago;
 DROP TABLE IF EXISTS sesiones_caja;
@@ -41,7 +42,9 @@ CREATE TABLE configuracion_restaurante (
     descripcion VARCHAR(255),
     direccion VARCHAR(180),
     telefono_redes VARCHAR(180),
-    color_principal VARCHAR(20) DEFAULT '#1f7660'
+    color_principal VARCHAR(20) DEFAULT '#1f7660',
+    color_secundario VARCHAR(20) DEFAULT '#e9785e',
+    logo_url VARCHAR(500)
 ) ENGINE = InnoDB;
 
 -- ----------------------------------------------------------
@@ -108,6 +111,15 @@ CREATE TABLE productos (
         FOREIGN KEY (id_categoria) REFERENCES categorias (id_categoria),
     INDEX idx_productos_categoria (id_categoria),
     INDEX idx_productos_disponible (disponible)
+) ENGINE = InnoDB;
+
+-- Productos participantes de cada promoción.
+CREATE TABLE promocion_productos (
+    id_promocion INT UNSIGNED NOT NULL,
+    id_producto INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id_promocion, id_producto),
+    CONSTRAINT fk_promocion_productos_promocion FOREIGN KEY (id_promocion) REFERENCES promociones(id_promocion),
+    CONSTRAINT fk_promocion_productos_producto FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 ) ENGINE = InnoDB;
 
 -- ----------------------------------------------------------
@@ -249,9 +261,16 @@ INSERT INTO roles (nombre, descripcion) VALUES
 
 -- Identidad inicial editable desde el panel de administración.
 INSERT INTO configuracion_restaurante
-    (nombre_negocio, descripcion, color_principal)
+    (nombre_negocio, descripcion, color_principal, color_secundario, logo_url)
 VALUES
-    ('Mar y Limón Cevichería', 'Sabores marinos preparados al momento', '#1f7660');
+    ('Mar y Limón Cevichería', 'Sabores marinos preparados al momento', '#1f7660', '#e9785e', NULL);
+
+-- Promociones de demostración; el administrador puede editarlas desde el panel.
+INSERT INTO promociones
+    (nombre, descripcion, descuento, fecha_inicio, fecha_fin, activo)
+VALUES
+    ('Combo cevichero', 'Ceviche clásico y chicharrón de pescado', 10.00, '2026-01-01', '2026-12-31', TRUE),
+    ('Jalea familiar especial', 'Precio promocional para compartir', 8.00, '2026-01-01', '2026-12-31', TRUE);
 
 -- Usuarios 
 -- Contraseña inicial para todos los usuarios: 1234
