@@ -304,7 +304,7 @@
       const availableTables = tables.filter(t => t.state === 'LIBRE').length;
       const activeProducts = products.filter(p => p.available !== false);
       const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= p.stockMinimo);
-      const outOfStock = activeProducts.filter(p => p.stock <= 0);
+      const outOfStock = products.filter(p => p.stock <= 0);
       const pendingTickets = tickets.filter(t => t.state === 'Pendiente').length;
       const totalRec = Number(cashSummary.totalRecaudado || 0);
       const totalTables = tables.length || 0;
@@ -335,7 +335,7 @@
             <div class="admin-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div>
             <div class="admin-kpi-label">Alertas de inventario</div>
             <div class="admin-kpi-value">${lowStock.length + outOfStock.length}</div>
-            <div class="admin-kpi-note">${outOfStock.length} agotados · ${lowStock.length} por reponer</div>
+            <div class="admin-kpi-note">${outOfStock.length} agotados · ${lowStock.length} por reponer<br><button type="button" onclick="showOutOfStockInventory()" style="border:0;padding:3px 0;background:none;color:inherit;text-decoration:underline;cursor:pointer">Ver productos agotados</button></div>
           </article>
         </section>
 
@@ -373,7 +373,7 @@
 
         <section class="dashboard-grid dashboard-grid-bottom">
           <article class="panel dashboard-panel">
-            <div class="panel-head"><div><div class="panel-title">Productos que requieren atención</div><div class="section-note">Prioriza la reposición antes del siguiente turno</div></div><button class="button" onclick="setView('inventario')">Ver inventario</button></div>
+            <div class="panel-head"><div><div class="panel-title">Productos que requieren atención</div><div class="section-note">Prioriza la reposición antes del siguiente turno</div></div><button class="button" onclick="showOutOfStockInventory()">Ver agotados en inventario</button></div>
             <div class="panel-body">
               ${lowStock.length || outOfStock.length ? `<div class="attention-list">${[...outOfStock, ...lowStock].slice(0, 6).map(p => `<div class="attention-row"><span class="attention-product"><span class="product-mini-icon"><i class="bi bi-box"></i></span><span><strong>${p.name}</strong><small>${p.category}</small></span></span><span class="badge ${p.stock <= 0 ? 'red' : 'gold'}">${p.stock <= 0 ? 'Agotado' : `${p.stock} unidades`}</span></div>`).join('')}</div>` : `<div class="empty"><i class="bi bi-check-circle" style="font-size:28px;color:var(--green);display:block;margin-bottom:7px;"></i>No hay alertas de inventario.</div>`}
             </div>
@@ -585,7 +585,7 @@
       const occupancy = totalTables ? Math.round((occupied / totalTables) * 100) : 0;
       const activeProducts = products.filter(p => p.available !== false);
       const lowStock = activeProducts.filter(p => p.stock > 0 && p.stock <= p.stockMinimo);
-      const outOfStock = activeProducts.filter(p => p.stock <= 0);
+      const outOfStock = products.filter(p => p.stock <= 0);
       const topProducts = dashboardTopProductsFor(currentRows).slice(0, 5);
       const maxUnits = Math.max(...topProducts.map(p => Number(p.unidades || 0)), 1);
       const kitchenStates = ['Pendiente', 'Preparando', 'Listo'];
@@ -605,7 +605,7 @@
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-graph-up-arrow"></i></div><div><div class="reference-kpi-label">Ventas del periodo</div><div class="reference-kpi-value">${money(total)}</div><div class="reference-kpi-note ${changeClass}">${changeText}</div></div></article>
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-cart3"></i></div><div><div class="reference-kpi-label">Pedidos cobrados</div><div class="reference-kpi-value">${orders}</div><div class="reference-kpi-note">Pedidos con comprobante emitido</div></div></article>
           <article class="reference-kpi"><div class="reference-kpi-icon"><i class="bi bi-receipt"></i></div><div><div class="reference-kpi-label">Ticket promedio</div><div class="reference-kpi-value">${money(average)}</div><div class="reference-kpi-note">Promedio por comprobante</div></div></article>
-          <article class="reference-kpi alert-kpi"><div class="reference-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="reference-kpi-label">Alertas</div><div class="reference-kpi-value">${lowStock.length + outOfStock.length}</div><div class="reference-kpi-note warning-note">${outOfStock.length} agotados · ${lowStock.length} stock bajo</div></div></article>
+          <article class="reference-kpi alert-kpi"><div class="reference-kpi-icon"><i class="bi bi-exclamation-triangle"></i></div><div><div class="reference-kpi-label">Alertas</div><div class="reference-kpi-value">${lowStock.length + outOfStock.length}</div><div class="reference-kpi-note warning-note">${outOfStock.length} agotados · ${lowStock.length} stock bajo</div><button type="button" onclick="showOutOfStockInventory()" style="border:0;padding:3px 0;background:none;color:inherit;text-decoration:underline;cursor:pointer">Ver productos agotados</button></div></article>
         </section>
         <section class="dashboard-reference-grid dashboard-analysis-grid">
           <article class="reference-panel"><div class="reference-panel-head"><div><h2>Comparación de ventas</h2><p>Periodo seleccionado frente al anterior</p></div><span class="reference-panel-total">${change == null ? '—' : `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`}</span></div><div class="comparison-values"><div><span>Actual</span><strong>${money(total)}</strong><small>${orders} cobros</small></div><div><span>Anterior</span><strong>${money(previousTotal)}</strong><small>${comparison.rows.length} cobros · ${comparison.label}</small></div></div></article>
@@ -617,7 +617,7 @@
           <article class="reference-panel occupancy-panel"><div class="reference-panel-head"><div><h2>Ocupación del salón</h2><p>Estado en tiempo real</p></div></div><div class="occupancy-donut" style="--occupancy:${occupancy * 3.6}deg"><div><strong>${occupancy}%</strong><span>${occupied}/${totalTables} mesas</span></div></div></article>
         </section>
         <section class="dashboard-reference-grid dashboard-reference-bottom">
-          <article class="reference-panel"><div class="reference-panel-head"><div><h2><i class="bi bi-box-seam"></i> Alertas de inventario</h2><p>Productos que requieren atención</p></div><button class="reference-link" onclick="setView('inventario')">Ver inventario <i class="bi bi-arrow-right"></i></button></div><div class="reference-table-head"><span>Producto</span><span>Stock actual</span><span>Estado</span></div>${[...outOfStock, ...lowStock].slice(0, 6).map(p => `<div class="reference-table-row"><span>${escapeHtml(p.name)}</span><span>${p.stock} unidades</span><span class="reference-status ${p.stock <= 0 ? 'danger' : ''}"><i class="bi bi-exclamation-triangle"></i> ${p.stock <= 0 ? 'Agotado' : 'Stock bajo'}</span></div>`).join('') || '<div class="reference-empty">No hay alertas de inventario.</div>'}</article>
+          <article class="reference-panel"><div class="reference-panel-head"><div><h2><i class="bi bi-box-seam"></i> Alertas de inventario</h2><p>Productos que requieren atención</p></div><button class="reference-link" onclick="showOutOfStockInventory()">Ver agotados <i class="bi bi-arrow-right"></i></button></div><div class="reference-table-head"><span>Producto</span><span>Stock actual</span><span>Estado</span></div>${[...outOfStock, ...lowStock].slice(0, 6).map(p => `<div class="reference-table-row"><span>${escapeHtml(p.name)}</span><span>${p.stock} unidades</span><span class="reference-status ${p.stock <= 0 ? 'danger' : ''}"><i class="bi bi-exclamation-triangle"></i> ${p.stock <= 0 ? 'Agotado' : 'Stock bajo'}</span></div>`).join('') || '<div class="reference-empty">No hay alertas de inventario.</div>'}</article>
           <article class="reference-panel"><div class="reference-panel-head"><div><h2><i class="bi bi-fire"></i> Carga de trabajo en cocina</h2><p>Pedidos activos por estado</p></div><button class="reference-link" onclick="setView('cocina')">Ver cocina <i class="bi bi-arrow-right"></i></button></div>${kitchenStates.map(state => `<div class="kitchen-load-row"><span><i class="bi bi-circle-fill"></i>${state}</span><strong>${tickets.filter(t => t.state === state).length} pedidos</strong></div>`).join('')}</article>
         </section>
       </div>`;
@@ -1124,6 +1124,11 @@
     function clearInventoryFilters() {
       inventoryFilters = { query: '', category: '', stock: 'TODOS', publication: 'TODOS' };
       renderCurrentView();
+    }
+
+    function showOutOfStockInventory() {
+      inventoryFilters = { query: '', category: '', stock: 'AGOTADO', publication: 'TODOS' };
+      setView('inventario');
     }
 
     // ----------------------------------------------------------
