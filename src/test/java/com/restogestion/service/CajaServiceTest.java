@@ -1,7 +1,6 @@
 package com.restogestion.service;
 
 import com.restogestion.entity.ComprobantePago;
-import com.restogestion.entity.ComprobanteDetalle;
 import com.restogestion.entity.DetallePedido;
 import com.restogestion.entity.Mesa;
 import com.restogestion.entity.MetodoPago;
