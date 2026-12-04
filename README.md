@@ -74,7 +74,7 @@ no configura descuentos compartidos entre combinados y platos individuales.
 El script termina mostrando el catálogo cargado para verificarlo. Subirlo a
 GitHub no lo ejecuta automáticamente en la base de datos. Para una base existente,
 utiliza este archivo; `restogestion.sql` es para inicialización y borra tablas.
-`seed_cevicheria.sql` queda retirado y no debe ejecutarse.
+La carta se carga con `database/carta_completa_cevicheria.sql` después de crear el esquema.
 
 ### 2. Configuración mediante variables de entorno
 La aplicación no incluye contraseñas ni secretos JWT por defecto. Configura las variables
@@ -103,7 +103,7 @@ una clave Base64 de al menos 256 bits; no la subas al repositorio ni la comparta
 * Abre tu navegador en: **`http://localhost:8080`**
 
 ### 4. Acceso al sistema
-La aplicación solicita autenticación y restringe las vistas según el rol. Las cuentas configuradas utilizan la contraseña inicial `1234`:
+La aplicación solicita autenticación y restringe las vistas según el rol. Para la demostración se incluyen cuentas ficticias con la contraseña `1234`; no deben reutilizarse en producción:
 
 | Usuario | Rol | Acceso inicial |
 | :--- | :--- | :--- |
@@ -112,7 +112,7 @@ La aplicación solicita autenticación y restringe las vistas según el rol. Las
 | `cocinero` | Cocinero | Cocina |
 | `mesero1`, `mesero2` | Mesero | Mesas y pedidos |
 
-Todos los usuarios configurados utilizan la contraseña inicial `1234`. Las contraseñas se almacenan como hashes BCrypt en la columna `password_hash` de la tabla `usuarios`.
+Las contraseñas se almacenan como hashes BCrypt. En un despliegue real, reemplaza estas cuentas y contraseñas desde **Usuarios y roles**.
 
 El administrador puede registrar y editar productos desde **Menú**. Los productos se guardan mediante JPA en la tabla `productos` de MySQL.
 

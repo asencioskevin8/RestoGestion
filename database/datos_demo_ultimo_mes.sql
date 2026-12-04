@@ -3,7 +3,10 @@
 -- No crea tablas auxiliares ni tablas ficticias.
 -- Ejecutar después de restogestion.sql y carta_completa_cevicheria.sql.
 -- Selecciona previamente la base: USE restogestion; o USE railway;
+-- Requiere usuarios reales con username cajero, mesero1 y mesero2.
+-- No crea usuarios ni almacena contraseñas o hashes.
 
+SET NAMES utf8mb4;
 START TRANSACTION;
 
 SET @cajero = (SELECT id_usuario FROM usuarios WHERE username = 'cajero' LIMIT 1);

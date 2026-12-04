@@ -6,6 +6,9 @@ CREATE DATABASE IF NOT EXISTS restogestion
 
 USE restogestion;
 
+-- Mantener tildes, ñ y demás caracteres especiales al ejecutar el script.
+SET NAMES utf8mb4;
+
 -- Desactivar temporalmente revisión de llaves foráneas para regenerar limpio
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS promociones;
@@ -301,15 +304,15 @@ VALUES
     ('Combo cevichero', 'Ceviche clasico y chicharron de pescado', 10.00, '2026-01-01', '2026-12-31', TRUE),
     ('Jalea familiar especial', 'Precio promocional para compartir', 8.00, '2026-01-01', '2026-12-31', TRUE);
 
--- Usuarios 
--- Contraseña inicial para todos los usuarios: 1234
--- El valor se almacena como hash BCrypt en password_hash.
+-- Usuarios ficticios para demostración local.
+-- Contraseña demo para estas cuentas: 1234
+-- Este hash no debe reutilizarse en producción.
 INSERT INTO usuarios (id_rol, nombre_completo, username, password_hash, estado) VALUES
-    (1, 'Kevin Asencios', 'admin', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
-    (2, 'Brayan Uriarte', 'cajero', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
-    (3, 'Jean Carlos Rojas', 'cocinero', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
-    (4, 'Piero Paucar', 'mesero1', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
-    (4, 'Andriv Lavado', 'mesero2', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO');
+    (1, 'Administrador Demo', 'admin', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
+    (2, 'Cajero Demo', 'cajero', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
+    (3, 'Cocinero Demo', 'cocinero', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
+    (4, 'Mesero Demo 1', 'mesero1', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO'),
+    (4, 'Mesero Demo 2', 'mesero2', '$2a$10$ZzdAXCQQSa5SGgWtJFlI6eB.4oQcIYFF9/41k/gF4B3ws9pY0c.N2', 'ACTIVO');
 
 -- Métodos de Pago
 INSERT INTO metodos_pago (nombre_metodo, requiere_vuelto) VALUES
